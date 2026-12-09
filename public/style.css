@@ -2058,6 +2058,34 @@ model-viewer {
   .studio-page .observation { margin-bottom: 9px; padding: 7px 11px; }
 }
 
+/* Coarse pointers (touch screens): keep interactive controls comfortably tappable. */
+@media (pointer: coarse) {
+  .mini-btn,
+  .ghost-btn,
+  .pane-btn,
+  .tab,
+  .tool-btn,
+  .stage-btn,
+  .icon-btn,
+  .settings-tab,
+  .embed-tab,
+  .forma-tab,
+  .gallery-filter,
+  .chat-select-btn,
+  .sc-select-btn,
+  .lang-btn,
+  .export-btn,
+  .run-button,
+  select {
+    min-height: 44px;
+  }
+
+  .lang-btn,
+  .icon-only {
+    min-width: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

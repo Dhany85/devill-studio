@@ -440,7 +440,7 @@
   cursor: pointer;
 }
 .sc-select-btn:hover { color: var(--text); }
-.sc-select-btn:focus-visible { outline: 2px solid #3b4650; outline-offset: -1px; }
+.sc-select-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .sc-select-btn:disabled { color: var(--faint); cursor: default; opacity: 0.55; }
 .sc-select-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-select-caret { flex: 0 0 auto; width: 8px; height: 5px; color: var(--faint); transition: transform 0.12s ease; }

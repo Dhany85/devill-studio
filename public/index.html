@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/chat.css" />
   <link rel="stylesheet" href="/studio-chat.css" />
-  <script type="module" src="/vendor/model-viewer.min.js"></script>
   <script defer src="/storage.js"></script>
   <script defer src="/app.js"></script>
   <script defer src="/studio-chat.js"></script>
@@ -206,7 +205,7 @@
         </div>
 
         <div id="scScroll" class="sc-scroll">
-          <div id="scMessages" class="sc-messages"></div>
+          <div id="scMessages" class="sc-messages" role="log" aria-live="polite" aria-relevant="additions text" aria-atomic="false"></div>
           <div id="scWelcome" class="sc-welcome">
             <svg class="sc-welcome-icon" viewBox="0 0 32 32" aria-hidden="true">
               <path d="M16 3.2 27 9.6v12.8L16 28.8 5 22.4V9.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>

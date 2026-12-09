@@ -90,6 +90,18 @@ test("static pages deny framing and define a strict CSP", async () => {
   assert.match(res.headers["content-security-policy"], /script-src 'self'/);
 });
 
+test("static assets support ETag revalidation", async () => {
+  const first = await raw({ path: "/style.css" });
+  assert.equal(first.status, 200);
+  assert.ok(first.headers.etag, "static assets should expose an ETag");
+  assert.ok(first.headers["last-modified"], "static assets should expose Last-Modified");
+
+  const cached = await raw({ path: "/style.css", headers: { "if-none-match": first.headers.etag } });
+  assert.equal(cached.status, 304);
+  assert.equal(cached.text, "");
+  assert.equal(cached.headers.etag, first.headers.etag);
+});
+
 test("gallery and settings allow same-origin embedding only with embed=1", async () => {
   for (const page of ["/gallery.html", "/settings.html"]) {
     const embedded = await raw({ path: `${page}?embed=1` });

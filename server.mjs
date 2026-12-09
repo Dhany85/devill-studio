@@ -711,7 +711,7 @@ async function cleanupParts() {
   }
 }
 
-async function serveStatic(pathname, res, method, embed = false) {
+async function serveStatic(req, pathname, res, method, embed = false) {
   let rel;
   try {
     rel = decodeURIComponent(pathname);
@@ -728,17 +728,27 @@ async function serveStatic(pathname, res, method, embed = false) {
   try {
     const info = await stat(file);
     if (!info.isFile()) throw new Error("not a file");
-    const body = await readFile(file);
     const ext = extname(file).toLowerCase();
     const compressible = [".html", ".css", ".js", ".mjs", ".json", ".svg"].includes(ext);
-    res.writeHead(200, {
+    const etag = `W/"${info.size.toString(16)}-${Math.floor(info.mtimeMs).toString(16)}"`;
+    const headers = {
       ...SECURITY_HEADERS,
       "content-type": MIME[ext] || "application/octet-stream",
-      "content-length": body.length,
       "cache-control": compressible ? "no-cache" : "no-store",
       "content-security-policy": embed ? EMBED_CSP : PAGE_CSP,
       ...(embed ? { "x-frame-options": "SAMEORIGIN" } : {}),
-    });
+    };
+    if (compressible) {
+      headers.etag = etag;
+      headers["last-modified"] = new Date(info.mtimeMs).toUTCString();
+      if (req.headers["if-none-match"] === etag) {
+        res.writeHead(304, headers);
+        res.end();
+        return;
+      }
+    }
+    const body = await readFile(file);
+    res.writeHead(200, { ...headers, "content-length": body.length });
     if (method === "HEAD") {
       res.end();
       return;
@@ -1728,7 +1738,7 @@ const server = createServer(async (req, res) => {
       const embed =
         url.searchParams.get("embed") === "1" &&
         (url.pathname === "/gallery.html" || url.pathname === "/settings.html");
-      await serveStatic(url.pathname, res, method, embed);
+      await serveStatic(req, url.pathname, res, method, embed);
       return;
     }
     badRequest(res, "Method not allowed.", 405, "method_not_allowed");

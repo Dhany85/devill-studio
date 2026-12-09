@@ -754,6 +754,8 @@ let decimalFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 })
 let coordFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 let toastTimer = null;
+const toastQueue = [];
+let persistTimer = null;
 
 /* ---------- i18n ---------- */
 
@@ -839,7 +841,20 @@ function setEngine(version) {
 }
 
 function showToast(message, type = "ok", duration = 2800, action = null) {
-  clearTimeout(toastTimer);
+  const last = toastQueue[toastQueue.length - 1];
+  if (last && last.message === message && last.type === type) return;
+  toastQueue.push({ message, type, duration, action });
+  if (!toastTimer) drainToastQueue();
+}
+
+function drainToastQueue() {
+  const next = toastQueue.shift();
+  if (!next) {
+    toastTimer = null;
+    els.toast.hidden = true;
+    return;
+  }
+  const { message, type, duration, action } = next;
   els.toast.className = type === "ok" ? "toast" : `toast ${type}`;
   const text = document.createElement("span");
   text.textContent = message;
@@ -853,8 +868,10 @@ function showToast(message, type = "ok", duration = 2800, action = null) {
       "click",
       () => {
         clearTimeout(toastTimer);
+        toastTimer = null;
         els.toast.hidden = true;
         action.onClick();
+        drainToastQueue();
       },
       { once: true },
     );
@@ -862,7 +879,8 @@ function showToast(message, type = "ok", duration = 2800, action = null) {
   }
   els.toast.hidden = false;
   toastTimer = setTimeout(() => {
-    els.toast.hidden = true;
+    toastTimer = null;
+    drainToastQueue();
   }, duration);
 }
 
@@ -957,7 +975,8 @@ function formatMeasure(value, unit = state.unit, power = 1) {
   return `${text} ${unitLabel(unit, power)}`;
 }
 
-function persist() {
+function writePersistedState() {
+  persistTimer = null;
   try {
     localStorage.setItem(STORAGE_CODE, els.code.value);
     if (state.activeExample) localStorage.setItem(STORAGE_EXAMPLE, state.activeExample);
@@ -965,6 +984,22 @@ function persist() {
   } catch {
     // Storage can be unavailable in hardened browser profiles.
   }
+}
+
+function flushPersist() {
+  if (persistTimer === null) return;
+  clearTimeout(persistTimer);
+  writePersistedState();
+}
+
+function persist({ immediate = false } = {}) {
+  if (immediate) {
+    clearTimeout(persistTimer);
+    writePersistedState();
+    return;
+  }
+  clearTimeout(persistTimer);
+  persistTimer = setTimeout(writePersistedState, 250);
 }
 
 function savePrefs() {
@@ -1461,6 +1496,7 @@ async function run() {
       }
     }
 
+    ensureViewer().catch(() => {});
     els.viewer.setAttribute("src", data.files.glb);
     applyViewCamera();
     els.render.src = data.files.png;
@@ -1703,6 +1739,7 @@ async function isolatePart(part) {
     if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
 
     state.selectedPart = part;
+    ensureViewer().catch(() => {});
     els.viewer.setAttribute("src", data.url);
     applyViewCamera();
     setEmpty(false);
@@ -1726,6 +1763,7 @@ function showAssembly() {
     return;
   }
   state.selectedPart = null;
+  ensureViewer().catch(() => {});
   els.viewer.setAttribute("src", state.files.assembly || state.files.glb);
   applyViewCamera();
   setEmpty(false);
@@ -1776,9 +1814,14 @@ function setEmpty(isEmpty) {
 
 /* ---------- Export ---------- */
 
-function toggleExport(open = els.exportMenu.hidden) {
+function exportMenuItems() {
+  return [...els.exportMenu.querySelectorAll('button[role="menuitem"]:not([disabled])')];
+}
+
+function toggleExport(open = els.exportMenu.hidden, { focus = false } = {}) {
   els.exportMenu.hidden = !open;
   els.exportBtn.setAttribute("aria-expanded", String(open));
+  if (open && focus) exportMenuItems()[0]?.focus();
 }
 
 async function handleExport(format) {
@@ -1845,6 +1888,20 @@ async function handleExport(format) {
 }
 
 /* ---------- Camera / fullscreen ---------- */
+
+/* The model-viewer module is ~1 MB; import it only when a 3D model is first shown. */
+let viewerModulePromise = null;
+
+function ensureViewer() {
+  if (!viewerModulePromise) {
+    viewerModulePromise = import("/vendor/model-viewer.min.js").catch((error) => {
+      viewerModulePromise = null;
+      showToast(t("toast.viewerFailed"), "error");
+      throw error;
+    });
+  }
+  return viewerModulePromise;
+}
 
 let studioEnvironmentCache = "";
 
@@ -2782,6 +2839,31 @@ function bindEvents() {
   });
 
   els.exportBtn.addEventListener("click", () => toggleExport());
+  els.exportBtn.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    if (els.exportMenu.hidden) toggleExport(true, { focus: true });
+  });
+  els.exportMenu.addEventListener("keydown", (event) => {
+    const items = exportMenuItems();
+    if (!items.length) return;
+    const index = items.indexOf(document.activeElement);
+    const focusAt = (next) => {
+      event.preventDefault();
+      items[(next + items.length) % items.length].focus();
+    };
+    if (event.key === "ArrowDown") focusAt(index + 1);
+    else if (event.key === "ArrowUp") focusAt(index < 0 ? items.length - 1 : index - 1);
+    else if (event.key === "Home") focusAt(0);
+    else if (event.key === "End") focusAt(items.length - 1);
+    else if (event.key === "Escape") {
+      event.preventDefault();
+      toggleExport(false);
+      els.exportBtn.focus();
+    } else if (event.key === "Tab") {
+      toggleExport(false);
+    }
+  });
   els.exportMenu.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-format]");
     if (button) handleExport(button.dataset.format);
@@ -2965,6 +3047,11 @@ function bindEvents() {
   });
 
   els.viewer.addEventListener("error", () => showToast(t("toast.viewerFailed"), "error"));
+
+  window.addEventListener("pagehide", flushPersist);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPersist();
+  });
 }
 
 /* ---------- Chat bridge ---------- */
