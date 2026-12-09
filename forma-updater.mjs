@@ -192,7 +192,10 @@ function buildStatus(local, latest, loadedVersion) {
     latest.version && local.version && compareVersions(latest.version, local.version) > 0,
   );
   const loadedOutdated = Boolean(
-    loadedVersion && local.version && compareVersions(local.version, loadedVersion) !== 0,
+    local.version &&
+      (!loadedVersion ||
+        loadedVersion === "unknown" ||
+        compareVersions(local.version, loadedVersion) !== 0),
   );
   return {
     package: PACKAGE_NAME,
@@ -267,15 +270,25 @@ async function downloadRelease(version, temp, onProgress = null) {
   const total = Number.isFinite(declared) && declared > 0 ? declared : 0;
   let received = 0;
   let lastReport = 0;
+  const startedAt = Date.now();
   const reportDownload = (force = false) => {
     const now = Date.now();
     if (!force && now - lastReport < 120) return;
     lastReport = now;
+    const elapsedSeconds = Math.max(0.001, (now - startedAt) / 1000);
+    const bytesPerSecond = Math.round(received / elapsedSeconds);
+    const etaSeconds =
+      total > received && bytesPerSecond > 0
+        ? Math.max(1, Math.ceil((total - received) / bytesPerSecond))
+        : null;
     reportProgress(onProgress, {
       phase: "download",
       received,
       total,
       percent: total ? Math.min(99, Math.round((received / total) * 1000) / 10) : null,
+      bytesPerSecond,
+      etaSeconds,
+      elapsedMs: now - startedAt,
     });
   };
   reportDownload(true);

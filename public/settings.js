@@ -231,6 +231,7 @@ const TRANSLATIONS = window.I18N.create({
     engineCheckFailed: "Could not check for updates: {error}",
     engineCheckedAt: "Checked {time}",
     engineInstallConfirm: "Install Forma v{version} from the official GitHub release?",
+    engineInstallConfirmUnknown: "Install Forma from the official GitHub release? The latest version is checked automatically.",
     engineUpdateConfirm: "Update Forma from v{current} to v{version} from the official GitHub release? The current engine is backed up first.",
     engineReady: "v{version} ready",
     engineInstalling: "Installing Forma...",
@@ -244,6 +245,10 @@ const TRANSLATIONS = window.I18N.create({
     enginePhaseDone: "Finalizing...",
     engineProgressDetail: "{received} of {total}",
     engineProgressReceived: "{received} downloaded",
+    engineProgressSpeed: "{speed}/s",
+    engineProgressEta: "{time} left",
+    engineDurationSeconds: "{seconds}s",
+    engineDurationMinutes: "{minutes}m {seconds}s",
     engineProgressWait: "Keep this page open until the process finishes.",
     engineProgressInstallLabel: "Forma installation progress",
     engineProgressUpdateLabel: "Forma update progress",
@@ -424,6 +429,7 @@ const TRANSLATIONS = window.I18N.create({
     engineCheckFailed: "Gagal memeriksa pembaruan: {error}",
     engineCheckedAt: "Diperiksa {time}",
     engineInstallConfirm: "Pasang Forma v{version} dari rilis resmi GitHub?",
+    engineInstallConfirmUnknown: "Pasang Forma dari rilis resmi GitHub? Versi terbaru akan diperiksa otomatis.",
     engineUpdateConfirm: "Perbarui Forma dari v{current} ke v{version} dari rilis resmi GitHub? Engine saat ini dicadangkan terlebih dahulu.",
     engineReady: "v{version} siap",
     engineInstalling: "Memasang Forma...",
@@ -437,6 +443,10 @@ const TRANSLATIONS = window.I18N.create({
     enginePhaseDone: "Menyelesaikan...",
     engineProgressDetail: "{received} dari {total}",
     engineProgressReceived: "{received} terunduh",
+    engineProgressSpeed: "{speed}/dtk",
+    engineProgressEta: "sisa {time}",
+    engineDurationSeconds: "{seconds} dtk",
+    engineDurationMinutes: "{minutes} mnt {seconds} dtk",
     engineProgressWait: "Biarkan halaman ini terbuka sampai proses selesai.",
     engineProgressInstallLabel: "Progres pemasangan Forma",
     engineProgressUpdateLabel: "Progres pembaruan Forma",
@@ -562,6 +572,14 @@ function formatStorage(bytes) {
     : `${decimalFormat.format(kilobytes / 1024)} MB`;
 }
 
+function formatDuration(seconds) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const rounded = Math.max(1, Math.ceil(seconds));
+  if (rounded < 60) return t("engineDurationSeconds", { seconds: rounded });
+  const minutes = Math.floor(rounded / 60);
+  return t("engineDurationMinutes", { minutes, seconds: rounded % 60 });
+}
+
 function renderDataSummary() {
   if (!els.dataScript || !els.dataStorage || !els.dataPrefs) return;
   try {
@@ -633,6 +651,17 @@ function renderEngineProgress() {
     } else if (progress.received > 0) {
       detail = t("engineProgressReceived", { received: formatStorage(progress.received) });
     }
+    const extras = [];
+    const elapsedMs = Number(progress.elapsedMs) || 0;
+    if (progress.received > 0 && Number(progress.bytesPerSecond) > 0 && elapsedMs >= 750) {
+      extras.push(
+        t("engineProgressSpeed", { speed: formatStorage(progress.bytesPerSecond) }),
+      );
+    }
+    if (Number(progress.etaSeconds) > 0 && elapsedMs >= 750) {
+      extras.push(t("engineProgressEta", { time: formatDuration(progress.etaSeconds) }));
+    }
+    if (extras.length) detail = `${detail} · ${extras.join(" · ")}`;
   }
   els.engineProgressDetail.textContent = detail;
 }
@@ -691,8 +720,10 @@ function renderEngine() {
     });
     noteTone = "error";
   } else if (!engine.installed) {
-    note = t("engineMissing");
-    noteTone = "pending";
+    note = engine.latestError
+      ? `${t("engineMissing")} ${t("engineCheckFailed", { error: engine.latestError })}`
+      : t("engineMissing");
+    noteTone = engine.latestError ? "error" : "pending";
   } else if (engine.updateAvailable) {
     note = t("engineUpdateAvailable", { version: engine.latest });
     noteTone = "pending";
@@ -716,7 +747,7 @@ function renderEngine() {
   const busy = state.engineBusy;
   const busyInstall = busy && !engine?.installed;
   const busyUpdate = busy && Boolean(engine?.installed);
-  const canInstall = Boolean(engine && !engine.installed && engine.latest);
+  const canInstall = Boolean(engine && !engine.installed);
   const canUpdate = Boolean(engine && engine.installed && engine.updateAvailable && engine.latest);
   els.engineCheck.disabled = busy || state.engineLoading;
   els.engineInstall.hidden = busy ? !busyInstall : !canInstall;
@@ -833,12 +864,16 @@ function applyEngineResult(data, updating) {
 
 async function runEngineAction() {
   const engine = state.engine;
-  if (state.engineBusy || !engine?.latest) return;
-  const updating = Boolean(engine.installed);
+  if (state.engineBusy) return;
+  const updating = Boolean(engine?.installed);
+  if (!updating && !engine) return;
+  if (updating && (!engine.latest || !engine.updateAvailable)) return;
   const action = updating ? "update" : "install";
   const prompt = updating
     ? t("engineUpdateConfirm", { current: engine.version || "?", version: engine.latest })
-    : t("engineInstallConfirm", { version: engine.latest });
+    : engine.latest
+      ? t("engineInstallConfirm", { version: engine.latest })
+      : t("engineInstallConfirmUnknown");
   if (!window.confirm(prompt)) return;
 
   state.engineBusy = true;
@@ -1699,6 +1734,9 @@ function setSettingsTab(name) {
   }
   for (const section of document.querySelectorAll("[data-settings-group]")) {
     section.hidden = section.dataset.settingsGroup !== next;
+  }
+  if (next === "forma" && !state.engineLoading && !state.engineBusy && Date.now() - state.engineCheckedAt > 60 * 1000) {
+    loadEngineStatus({ silent: Boolean(state.engine) });
   }
   const layout = document.querySelector(".settings-layout");
   if (layout) layout.scrollTop = 0;

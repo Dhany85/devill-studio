@@ -5,7 +5,6 @@ import { access, chmod, mkdir, readFile, readdir, rename, rm, writeFile } from "
 import { homedir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getSpec } from "./forma/lib/index.mjs";
 import { createSecretBox, isEncryptedSecret } from "./secrets.mjs";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
@@ -88,10 +87,19 @@ let specPromise = null;
 
 function formaSpec() {
   if (!specPromise) {
-    specPromise = getSpec({}).then(
-      (value) => String(value || "").trim(),
-      () => "",
-    );
+    specPromise = import("./forma/lib/index.mjs")
+      .then(({ getSpec }) => getSpec({}))
+      .then((value) => String(value || "").trim())
+      .then(
+        (value) => {
+          if (!value) specPromise = null;
+          return value;
+        },
+        () => {
+          specPromise = null;
+          return "";
+        },
+      );
   }
   return specPromise;
 }

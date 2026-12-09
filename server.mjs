@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile, mkdir, readdir, rename, rm, stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { getSpec, getSpecTopic, loadForma } from "./forma/lib/index.mjs";
 import { detectIntegrations, installClient, removeClient, testMcpServer } from "./integrations.mjs";
 import { getFormaEngineStatus, installFormaEngine } from "./forma-updater.mjs";
 import {
@@ -131,6 +130,24 @@ try {
 
 const specCache = new Map();
 let enginePromise = null;
+let formaModulePromise = null;
+
+async function loadFormaModule() {
+  if (!formaModulePromise) {
+    formaModulePromise = import("./forma/lib/index.mjs").catch((cause) => {
+      formaModulePromise = null;
+      const error = new Error(
+        "Forma engine is not installed or could not be loaded. Install or repair it from Settings → Forma.",
+      );
+      error.statusCode = 503;
+      error.code = "forma_unavailable";
+      error.cause = cause;
+      throw error;
+    });
+  }
+  return formaModulePromise;
+}
+
 let galleryItems = [];
 let galleryQueue = Promise.resolve();
 let renderQueue = Promise.resolve();
@@ -388,7 +405,10 @@ async function writeFileAtomic(file, data) {
 
 async function getEngine() {
   if (!enginePromise) {
-    enginePromise = loadForma().catch((error) => {
+    enginePromise = (async () => {
+      const { loadForma } = await loadFormaModule();
+      return loadForma();
+    })().catch((error) => {
       enginePromise = null;
       throw error;
     });
@@ -1279,7 +1299,8 @@ async function handleSpec(res, url) {
   const key = topic ? `topic:${topic}` : `spec:${dialect}:${gbnf ? "gbnf" : "text"}`;
   try {
     if (!specCache.has(key)) {
-      const body = topic ? await getSpecTopic(topic) : await getSpec({ dialect, gbnf });
+      const forma = await loadFormaModule();
+      const body = topic ? await forma.getSpecTopic(topic) : await forma.getSpec({ dialect, gbnf });
       specCache.set(key, body);
     }
     const body = specCache.get(key);

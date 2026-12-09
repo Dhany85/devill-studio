@@ -59,8 +59,14 @@ test("forma engine install and update use only the official GitHub release", asy
   assert.match(script, /accept: "application\/x-ndjson"/);
   assert.match(script, /function renderEngineProgress/);
   assert.match(script, /enginePhaseDownload/);
+  assert.match(script, /engineInstallConfirmUnknown/);
+  assert.match(script, /canInstall = Boolean\(engine && !engine\.installed\)/);
+  assert.match(script, /bytesPerSecond/);
+  assert.match(script, /function formatDuration/);
   assert.match(updater, /onProgress/);
   assert.match(updater, /phase: "download"/);
+  assert.match(updater, /bytesPerSecond/);
+  assert.match(updater, /etaSeconds/);
   assert.match(updater, /received/);
 
   const server = await readFile(join(ROOT, "server.mjs"), "utf8");
@@ -258,6 +264,8 @@ test("short desktop layouts fit the viewport without page scroll", async () => {
 
 test("chat produces Forma-Pipe and invalid scripts never replace the studio model", async () => {
   const chat = await readFile(join(ROOT, "chat.mjs"), "utf8");
+  assert.match(chat, /import\("\.\/forma\/lib\/index\.mjs"\)/);
+  assert.doesNotMatch(chat, /^import .*"\.\/forma\/lib\/index\.mjs";/m);
   assert.match(chat, /getSpec/);
   assert.match(chat, /Forma-Pipe language reference/);
   assert.match(chat, /is NOT Python/);
@@ -426,7 +434,8 @@ test("studio exposes Forma diagnostics, features, spec topics, and mesh import",
   assert.match(css, /@media \(max-width: 760px\) \{\s+\.forma-dialog \{/);
 
   const server = await readFile(join(ROOT, "server.mjs"), "utf8");
-  assert.match(server, /getSpecTopic, loadForma/);
+  assert.match(server, /import\("\.\/forma\/lib\/index\.mjs"\)/);
+  assert.doesNotMatch(server, /^import .*"\.\/forma\/lib\/index\.mjs";/m);
   assert.match(server, /const UNITS = new Set/);
   assert.match(server, /const SPEC_TOPICS = new Set/);
   assert.match(server, /const ASSET_EXTENSIONS = new Set/);
