@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Devill Studio — Pengaturan</title>
+  <meta name="description" content="Local preferences and storage for Devill Studio." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/pages.css" />
+  <link rel="stylesheet" href="/settings.css" />
+  <script defer src="/storage.js"></script>
+  <script defer src="/settings.js"></script>
+  <script defer src="/embed.js"></script>
+  <script defer src="/links.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 4 42 14v20L24 44 6 34V14Z" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M6 14l18 10 18-10M24 24v20" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="24" cy="24" r="4.5" fill="currentColor"/>
+      </svg>
+      <div class="brand-copy">
+        <h1>DEVILL <span>STUDIO</span></h1>
+        <p data-i18n="brandTagline">Workspace settings</p>
+      </div>
+    </a>
+
+    <div class="top-actions">
+      <div class="lang-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
+        <button class="lang-btn" type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+        <button class="lang-btn active" type="button" data-lang="id" aria-pressed="true" title="Bahasa Indonesia">ID</button>
+      </div>
+      <a class="ghost-btn" href="/gallery.html" target="_blank" rel="noopener" data-i18n-title="galleryOpen" title="Open saved 3D results">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="8.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M21 15l-5-5L5 21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-label" data-i18n="galleryButton">Gallery</span>
+      </a>
+      <a class="ghost-btn" href="/chat.html" target="_blank" rel="noopener" data-i18n-title="chatOpen" data-i18n-aria="chatOpen" title="Open AI chat" aria-label="Open AI chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="btn-label" data-i18n="chatButton">Chat</span>
+      </a>
+      <a class="ghost-btn" href="/" data-i18n-title="backToStudio" data-i18n-aria="backToStudio" title="Back to studio" aria-label="Back to studio">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5M5.5 8H13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-label" data-i18n="studioButton">Studio</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow" data-i18n="settingsEyebrow">Workspace</span>
+        <h1 data-i18n="settingsTitle">Settings</h1>
+        <p data-i18n="settingsLead">Set the default render options and manage the local Devill Studio data.</p>
+      </div>
+    </div>
+
+    <div class="settings-tabs" role="tablist" data-i18n-aria="settingsTabsLabel" aria-label="Settings sections">
+      <button class="settings-tab active" type="button" role="tab" aria-selected="true" data-settings-tab="general" data-i18n="settingsTabGeneral">General</button>
+      <button class="settings-tab" type="button" role="tab" aria-selected="false" data-settings-tab="chat" data-i18n="settingsTabChat">Chat</button>
+      <button class="settings-tab" type="button" role="tab" aria-selected="false" data-settings-tab="mcp" data-i18n="settingsTabMcp">MCP</button>
+      <button class="settings-tab" type="button" role="tab" aria-selected="false" data-settings-tab="forma" data-i18n="settingsTabForma">Forma</button>
+      <button class="settings-tab" type="button" role="tab" aria-selected="false" data-settings-tab="data" data-i18n="settingsTabData">Data</button>
+    </div>
+
+    <div class="settings-layout">
+      <section class="panel settings-card settings-scene" data-settings-group="general" aria-labelledby="sceneTitle">
+        <div class="settings-head">
+          <h2 id="sceneTitle" data-i18n="sceneTitle">Current scene</h2>
+          <p data-i18n="sceneLead">Parts from the latest render. Click a part to isolate it in the studio.</p>
+        </div>
+        <div class="settings-body">
+          <div id="sceneLoading" class="scene-empty"><span>…</span></div>
+          <div id="sceneContent" class="scene-content" hidden>
+            <div class="scene-summary">
+              <div class="scene-model">
+                <span class="eyebrow" data-i18n="latestRender">Latest render</span>
+                <b id="sceneModel">—</b>
+                <span id="sceneDate" class="scene-date"></span>
+              </div>
+              <div id="sceneStats" class="scene-chips"></div>
+            </div>
+            <div id="sceneParts" class="parts-list scene-parts"></div>
+          </div>
+          <div id="sceneEmpty" class="scene-empty" hidden>
+            <span data-i18n="sceneEmptyHint">Run a model in the studio to see its parts here.</span>
+            <a class="primary-btn" href="/" data-i18n="openStudio">Open studio</a>
+          </div>
+          <label class="settings-switch" for="scene">
+            <span class="settings-switch-copy">
+              <b data-i18n="showAllParts">Show all parts</b>
+              <small data-i18n="showAllPartsHint">Render every part instead of only the isolated one.</small>
+            </span>
+            <input type="checkbox" id="scene" checked />
+            <span class="switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel settings-card" data-settings-group="general" aria-labelledby="defaultsTitle">
+        <div class="settings-head">
+          <h2 id="defaultsTitle" data-i18n="defaultsTitle">Default render</h2>
+          <p data-i18n="defaultsLead">Applied whenever the studio opens or a new model runs.</p>
+        </div>
+        <div class="settings-body">
+          <div class="settings-stack">
+            <label class="settings-field" for="view">
+              <b data-i18n="defaultView">Default view</b>
+              <span data-i18n="defaultViewHint">Starting camera for every render.</span>
+              <select id="view">
+                <option value="iso" data-i18n="viewIso">Isometric</option>
+                <option value="quad" data-i18n="viewQuad">Quad</option>
+                <option value="front" data-i18n="viewFront">Front</option>
+                <option value="back" data-i18n="viewBack">Back</option>
+                <option value="right" data-i18n="viewRight">Right</option>
+                <option value="left" data-i18n="viewLeft">Left</option>
+                <option value="top" data-i18n="viewTop">Top</option>
+              </select>
+            </label>
+            <label class="settings-field" for="size">
+              <b data-i18n="defaultSize">Render size</b>
+              <span data-i18n="defaultSizeHint">PNG resolution produced by the engine.</span>
+              <select id="size">
+                <option value="512">512 px</option>
+                <option value="640" selected>640 px</option>
+                <option value="960">960 px</option>
+                <option value="1280">1280 px</option>
+              </select>
+            </label>
+          </div>
+
+          <p class="settings-note"><i class="dot"></i><span data-i18n="autosaveHint">Changes are saved immediately in this browser.</span></p>
+        </div>
+      </section>
+
+      <section class="panel settings-card settings-engine" data-settings-group="forma" aria-labelledby="engineTitle" hidden>
+        <div class="settings-head engine-head">
+          <div>
+            <span class="eyebrow" data-i18n="engineEyebrow">Official GitHub release</span>
+            <h2 id="engineTitle" data-i18n="engineTitle">Forma engine</h2>
+            <p data-i18n="engineLead">The local engine installed from the official Forma GitHub releases.</p>
+          </div>
+          <span id="engineStatus" class="mcp-status" aria-live="polite">
+            <i class="dot pending"></i>
+            <span id="engineStatusText" data-i18n="engineChecking">Checking the latest GitHub release...</span>
+          </span>
+        </div>
+        <div class="settings-body engine-body">
+          <div class="engine-grid">
+            <div class="engine-main">
+              <div class="engine-versions">
+                <div class="engine-version">
+                  <span data-i18n="engineInstalledVersion">Installed</span>
+                  <b id="engineCurrent">-</b>
+                  <small id="engineSource" data-i18n="engineSourceChecking">Checking the project engine...</small>
+                </div>
+                <div class="engine-version">
+                  <span data-i18n="engineLatestVersion">Latest release</span>
+                  <b id="engineLatest">-</b>
+                  <small id="engineChecked" data-i18n="engineNotChecked">Not checked yet</small>
+                </div>
+              </div>
+
+              <p id="engineNote" class="settings-note engine-note" role="status" hidden></p>
+
+              <div id="engineProgress" class="engine-progress" hidden>
+                <div class="engine-progress-head">
+                  <span class="engine-progress-spinner" aria-hidden="true"></span>
+                  <span id="engineProgressPhase" class="engine-progress-phase" role="status" aria-live="polite" data-i18n="enginePhaseCheck">Checking the official GitHub release...</span>
+                  <b id="engineProgressPercent" class="engine-progress-percent" hidden>0%</b>
+                </div>
+                <div id="engineProgressTrack" class="engine-progress-track" role="progressbar" aria-labelledby="engineProgressPhase" aria-valuemin="0" aria-valuemax="100">
+                  <span id="engineProgressBar" class="engine-progress-bar"></span>
+                </div>
+                <small id="engineProgressDetail" class="engine-progress-detail"></small>
+              </div>
+
+              <div class="settings-actions">
+                <button id="engineCheck" class="mini-btn" type="button" data-i18n="engineCheck">Check GitHub for updates</button>
+                <button id="engineInstall" class="primary-btn" type="button" data-i18n="engineInstall" hidden>Install Forma</button>
+                <button id="engineUpdate" class="primary-btn" type="button" data-i18n="engineUpdate" hidden>Update Forma</button>
+              </div>
+            </div>
+
+            <aside class="engine-side">
+              <span class="engine-side-label" data-i18n="engineSourceLabel">Release source</span>
+              <a class="engine-repo" href="https://github.com/wrong-nebula/forma/releases" target="_blank" rel="noopener" data-i18n="engineGithubSource">Official source: github.com/wrong-nebula/forma</a>
+              <p class="settings-note"><i class="dot"></i><span data-i18n="engineAutoNote">Updates are checked automatically from the official GitHub releases. A backup is created before any engine files are replaced.</span></p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel settings-card settings-data" data-settings-group="data" aria-labelledby="dataGalleryTitle" hidden>
+        <div class="settings-head">
+          <h2 id="dataGalleryTitle" data-i18n="dataGalleryTitle">Gallery</h2>
+          <p data-i18n="dataGalleryLead">Saved render previews and 3D files.</p>
+        </div>
+        <div class="settings-body">
+          <div class="data-fact">
+            <span data-i18n="gallerySaved">Saved gallery results</span>
+            <b id="galleryCountText" aria-live="polite">—</b>
+          </div>
+
+          <div class="data-location">
+            <span data-i18n="outputFolder">Output folder</span>
+            <code>public/output/gallery</code>
+          </div>
+
+          <div class="settings-actions">
+            <a class="primary-btn" href="/gallery.html" target="_blank" rel="noopener" data-i18n="openGallery">Open gallery</a>
+            <button id="clearGallery" class="mini-btn danger" type="button" data-i18n="clearGallery">Clear gallery</button>
+          </div>
+
+          <p class="settings-note"><span data-i18n="dataNote">These actions cannot be undone.</span></p>
+        </div>
+      </section>
+
+      <section class="panel settings-card settings-data settings-local" data-settings-group="data" aria-labelledby="dataLocalTitle" hidden>
+        <div class="settings-head">
+          <h2 id="dataLocalTitle" data-i18n="dataLocalTitle">Local data</h2>
+          <p data-i18n="dataLocalLead">What this browser keeps for the studio.</p>
+        </div>
+        <div class="settings-body">
+          <dl class="data-facts">
+            <div><dt data-i18n="dataScriptLabel">Editor script</dt><dd id="dataScript">—</dd></div>
+            <div><dt data-i18n="dataStorageLabel">Browser data</dt><dd id="dataStorage">—</dd></div>
+            <div><dt data-i18n="dataPrefsLabel">Render preferences</dt><dd id="dataPrefs">—</dd></div>
+          </dl>
+
+          <div class="settings-actions">
+            <button id="clearScript" class="mini-btn" type="button" data-i18n="clearScript">Delete saved script</button>
+            <button id="resetPrefs" class="mini-btn" type="button" data-i18n="resetPrefs">Reset preferences</button>
+          </div>
+
+          <p class="settings-note"><i class="dot"></i><span data-i18n="autosaveHint">Changes are saved immediately in this browser.</span></p>
+        </div>
+      </section>
+
+      <section class="panel settings-card settings-chat" data-settings-group="chat" aria-labelledby="chatSettingsTitle" hidden>
+        <div class="settings-head chat-settings-head">
+          <div>
+            <h2 id="chatSettingsTitle" data-i18n="chatTitle">Chat &amp; AI agent</h2>
+            <p data-i18n="chatLead">Choose the default chat backend, model, and how much the assistant may do on its own.</p>
+          </div>
+          <span id="chatStatus" class="mcp-status">
+            <i class="dot pending"></i>
+            <span id="chatStatusText" data-i18n="chatChecking">Checking…</span>
+          </span>
+        </div>
+        <div class="settings-body">
+          <div class="settings-pair">
+            <label class="settings-field" for="chatBackend">
+              <b data-i18n="chatBackend">Default backend</b>
+              <span data-i18n="chatBackendHint">OpenCode uses your local AI agent. Direct API calls any OpenAI-compatible endpoint.</span>
+              <select id="chatBackend">
+                <option value="opencode" data-i18n="chatBackendOpencode">OpenCode</option>
+                <option value="direct" data-i18n="chatBackendDirect">Direct API</option>
+              </select>
+            </label>
+            <label class="settings-field" for="chatPermission">
+              <b data-i18n="chatPermission">Action permission</b>
+              <span data-i18n="chatPermissionHint">Automatic applies and runs Forma code without asking. Ask first confirms each apply; Code only disables Apply and tools.</span>
+              <select id="chatPermission">
+                <option value="auto" data-i18n="chatPermissionAuto">Automatic</option>
+                <option value="confirm" data-i18n="chatPermissionConfirm">Ask first</option>
+                <option value="code" data-i18n="chatPermissionCode">Code only</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="chat-grid">
+            <label class="chat-field">
+              <span data-i18n="chatModel">OpenCode model</span>
+              <select id="chatModel"></select>
+            </label>
+            <label class="chat-field">
+              <span data-i18n="chatAgent">OpenCode agent</span>
+              <select id="chatAgent"></select>
+            </label>
+          </div>
+
+          <div class="chat-direct">
+            <div class="chat-block-head">
+              <span class="eyebrow" data-i18n="chatDirectEyebrow">Direct API</span>
+              <b data-i18n="chatDirectTitle">OpenAI-compatible endpoint</b>
+            </div>
+            <div class="chat-grid">
+              <label class="chat-field">
+                <span data-i18n="chatBaseUrl">Base URL</span>
+                <input id="chatDirectBase" type="url" autocomplete="off" spellcheck="false" placeholder="https://api.openai.com/v1" />
+              </label>
+              <label class="chat-field">
+                <span data-i18n="chatDirectModel">Model</span>
+                <input id="chatDirectModel" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-4o-mini" />
+              </label>
+            </div>
+            <label class="chat-field">
+              <span data-i18n="chatApiKey">API key</span>
+              <input id="chatDirectKey" type="password" autocomplete="new-password" spellcheck="false" data-i18n-placeholder="chatApiKeyPlaceholder" placeholder="Tempel kunci untuk mengganti yang tersimpan" />
+            </label>
+            <p id="chatKeyHint" class="settings-note" hidden></p>
+            <label class="chat-field">
+              <span data-i18n="chatSystem">Extra system prompt</span>
+              <textarea id="chatDirectSystem" rows="3" data-i18n-placeholder="chatSystemPlaceholder" placeholder="Instruksi opsional untuk asisten."></textarea>
+            </label>
+            <label class="check-field settings-check">
+              <input type="checkbox" id="chatClearKey" />
+              <span data-i18n="chatClearKey">Remove the saved API key</span>
+            </label>
+          </div>
+
+          <div class="settings-actions">
+            <button id="chatSave" class="primary-btn" type="button" data-i18n="chatSave">Save chat settings</button>
+            <button id="chatRefresh" class="mini-btn" type="button" data-i18n="chatRefresh">Reload models</button>
+            <a class="mini-btn" href="/chat.html" target="_blank" rel="noopener" data-i18n="chatOpenButton">Open chat</a>
+          </div>
+          <p class="settings-note"><i class="dot"></i><span data-i18n="chatNote">Stored on this machine only. The API key is never sent back to the browser.</span></p>
+        </div>
+      </section>
+
+      <section class="panel settings-card settings-integrations" data-settings-group="mcp" aria-labelledby="integrationsTitle" hidden>
+        <div class="settings-head integrations-head">
+          <div>
+            <h2 id="integrationsTitle" data-i18n="integrationsTitle">MCP &amp; AI agents</h2>
+            <p data-i18n="integrationsLead">Connect Forma to AI tools installed on this device, or copy the MCP config for any other client.</p>
+          </div>
+          <div class="settings-head-actions">
+            <span id="mcpStatus" class="mcp-status">
+              <i class="dot pending"></i>
+              <span id="mcpStatusText" data-i18n="mcpChecking">Checking…</span>
+            </span>
+            <button id="refreshIntegrations" class="icon-btn" type="button" data-i18n-title="refresh" data-i18n-aria="refresh" title="Refresh detection" aria-label="Refresh detection">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-body">
+          <div class="mcp-card">
+            <div class="mcp-head">
+              <div class="mcp-title">
+                <span class="eyebrow" data-i18n="mcpEyebrow">Forma MCP</span>
+                <b>forma-mcp <span id="mcpVersion">—</span></b>
+                <span class="settings-note" data-i18n="mcpLead">Local stdio server with 4 tools: eval, inspect, tx, export.</span>
+              </div>
+            </div>
+
+            <div class="mcp-controls">
+              <label class="mcp-mode">
+                <span data-i18n="mcpMode">Connection</span>
+                <select id="mcpMode">
+                  <option value="local" data-i18n="mcpModeLocal">Project engine (local)</option>
+                  <option value="npx" data-i18n="mcpModeNpx">npm package (npx)</option>
+                </select>
+              </label>
+              <button id="mcpTest" class="mini-btn" type="button" data-i18n="mcpTest">Test connection</button>
+              <button id="mcpCopy" class="mini-btn" type="button" data-i18n="mcpCopy">Copy config</button>
+            </div>
+
+            <code id="mcpCommand" class="mcp-command">—</code>
+            <p id="mcpTestResult" class="settings-note" hidden></p>
+            <p class="settings-note" data-i18n="mcpHint">Local mode runs forma/bin/forma-mcp.mjs with the bundled engine. npx downloads the published forma-3d package.</p>
+          </div>
+
+          <details class="settings-disclosure agents-block">
+            <summary class="disclosure-head">
+              <span class="disclosure-title">
+                <b data-i18n="agentsTitle">AI tools on this device</b>
+                <span id="agentsCount" class="rail-count">—</span>
+              </span>
+              <span class="disclosure-caret" aria-hidden="true">▾</span>
+            </summary>
+            <div class="disclosure-body agent-body">
+              <div id="agentsLoading" class="scene-empty"><span data-i18n="agentsLoading">Scanning installed apps and config files…</span></div>
+              <div id="agentsGrid" class="agent-grid" hidden></div>
+              <div id="agentsEmpty" class="scene-empty" hidden>
+                <span data-i18n="agentsEmpty">No supported AI tools detected. Use the generic config below.</span>
+              </div>
+            </div>
+          </details>
+
+          <details class="settings-disclosure mcp-generic">
+            <summary class="disclosure-head">
+              <span class="disclosure-title"><b data-i18n="genericTitle">Other MCP client</b></span>
+              <span class="disclosure-caret" aria-hidden="true">▾</span>
+            </summary>
+            <div class="disclosure-body">
+              <p class="settings-note" data-i18n="genericHint">Paste this into any MCP-compatible client.</p>
+              <pre id="genericSnippet"></pre>
+              <button id="genericCopy" class="mini-btn" type="button" data-i18n="genericCopy">Copy JSON</button>
+            </div>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

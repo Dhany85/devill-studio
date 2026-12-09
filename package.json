@@ -1,0 +1,24 @@
+{
+  "name": "devill-studio",
+  "version": "1.0.0",
+  "description": "Devill Studio — local web dashboard for the Forma headless 3D modeling engine",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test",
+    "thumbs": "node scripts/build-thumbnails.mjs"
+  },
+  "keywords": [
+    "forma",
+    "3d",
+    "cad",
+    "wasm",
+    "dashboard"
+  ],
+  "author": "",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "dependencies": {
+    "@google/model-viewer": "^4.4.0"
+  },
+  "private": true
+}

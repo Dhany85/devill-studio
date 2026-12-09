@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Devill Studio — Chat</title>
+  <meta name="description" content="Local AI chat for Devill Studio, powered by OpenCode or a direct API." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/chat.css" />
+  <script defer src="/storage.js"></script>
+  <script defer src="/chat.js"></script>
+  <script defer src="/links.js"></script>
+</head>
+<body class="chat-page">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar chat-topbar">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 4 42 14v20L24 44 6 34V14Z" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M6 14l18 10 18-10M24 24v20" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="24" cy="24" r="4.5" fill="currentColor"/>
+      </svg>
+      <div class="brand-copy">
+        <h1>DEVILL <span>STUDIO</span></h1>
+        <p data-i18n="brandTagline">Local 3D assistant</p>
+      </div>
+    </a>
+
+    <div class="top-actions">
+      <span id="providerChip" class="provider-chip" title="Active provider" hidden>
+        <span>AI</span>
+        <b id="providerHead">-</b>
+      </span>
+      <div class="lang-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
+        <button class="lang-btn" type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+        <button class="lang-btn active" type="button" data-lang="id" aria-pressed="true" title="Bahasa Indonesia">ID</button>
+      </div>
+      <a class="ghost-btn" href="/" target="_blank" rel="noopener" data-i18n-title="studioOpen" data-i18n-aria="studioOpen" title="Open studio" aria-label="Open studio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21 8v8l-9 5-9-5V8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M3 8l9 5 9-5M12 13v8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        <span class="btn-label" data-i18n="studioButton">Studio</span>
+      </a>
+      <a class="ghost-btn icon-only" href="/settings.html" target="_blank" rel="noopener" data-i18n-title="settingsOpen" data-i18n-aria="settingsOpen" title="Open settings" aria-label="Open settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="chat-shell">
+    <div id="railBackdrop" class="rail-backdrop" hidden></div>
+
+    <aside id="chatRail" class="chat-rail" role="dialog" aria-modal="true" aria-labelledby="chatRailTitle" inert aria-hidden="true">
+      <h2 id="chatRailTitle" class="sr-only" data-i18n="historyLabel">Chat history</h2>
+      <div class="rail-head">
+        <button id="newChat" class="new-chat-btn" type="button">
+          <span class="plus" aria-hidden="true">+</span>
+          <span data-i18n="newChat">Chat baru</span>
+        </button>
+        <button id="refreshChats" class="icon-btn" type="button" data-i18n-title="refreshChats" data-i18n-aria="refreshChats" title="Refresh chats" aria-label="Refresh chats">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="railClose" class="icon-btn rail-close" type="button" data-i18n-title="closeHistory" data-i18n-aria="closeHistory" title="Close chat history" aria-label="Close chat history">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="conversationList" class="conversation-list"></div>
+      <div class="rail-foot">
+        <div class="rail-status">
+          <i id="railDot" class="dot pending"></i>
+          <span id="railStatus">OpenCode</span>
+        </div>
+        <div class="rail-lang lang-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
+          <button class="lang-btn" type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+          <button class="lang-btn active" type="button" data-lang="id" aria-pressed="true" title="Bahasa Indonesia">ID</button>
+        </div>
+        <a href="/settings.html" target="_blank" rel="noopener" data-i18n="chatSettingsLink">Pengaturan chat</a>
+      </div>
+    </aside>
+
+    <section class="chat-main" aria-labelledby="chatTitle">
+      <div class="chat-head">
+        <button id="railToggle" class="icon-btn rail-toggle" type="button" data-i18n-title="openHistory" data-i18n-aria="openHistory" title="Open chat history" aria-label="Open chat history" aria-controls="chatRail" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <div class="chat-title-wrap">
+          <span class="eyebrow" data-i18n="chatEyebrow">Assistant</span>
+          <h1 id="chatTitle" tabindex="-1" data-i18n="untitledChat">Chat baru</h1>
+          <span id="chatMeta" class="chat-meta"></span>
+        </div>
+        <div class="chat-head-actions">
+          <button id="renameChat" class="icon-btn" type="button" data-i18n-title="renameChat" data-i18n-aria="renameChat" title="Rename chat" aria-label="Rename chat" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m13 7 4 4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          </button>
+          <button id="deleteChat" class="icon-btn danger" type="button" data-i18n-title="deleteChat" data-i18n-aria="deleteChat" title="Delete chat" aria-label="Delete chat" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5M14 11v5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div id="messageScroll" class="message-scroll">
+        <div id="chatEmpty" class="chat-empty">
+          <div class="empty-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32"><path d="M16 3.2 27 9.6v12.8L16 28.8 5 22.4V9.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m5 9.6 11 6.4 11-6.4M16 16v12.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+          </div>
+          <h2 data-i18n="chatEmptyTitle">Apa yang ingin Anda buat?</h2>
+          <p data-i18n="chatEmptyLead">Minta model 3D baru, perbaiki script Forma, atau tanyakan cara kerja engine.</p>
+        </div>
+        <div id="messageList" class="message-list"></div>
+      </div>
+
+      <div class="composer-wrap">
+        <div id="chatNotice" class="chat-notice" role="status" hidden></div>
+        <div id="attachmentStrip" class="chat-attachments" role="list" hidden></div>
+        <div id="contextChip" class="context-chip" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 10 10 6M5 8 3.5 9.5a3 3 0 0 0 4.2 4.2L9 12.5M11 8l1.5-1.5a3 3 0 0 0-4.2-4.2L7 3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+          <span data-i18n="contextAttached">Kode studio dilampirkan</span>
+          <button id="contextRemove" type="button" data-i18n-title="contextRemove" data-i18n-aria="contextRemove" title="Remove studio code" aria-label="Remove studio code"><span aria-hidden="true">×</span></button>
+        </div>
+        <div class="composer">
+          <textarea id="prompt" rows="1" spellcheck="true" data-i18n-placeholder="composerPlaceholder" placeholder="Tulis pesan…"></textarea>
+          <div class="composer-bar">
+            <div class="composer-left">
+              <div id="backendSwitch" class="backend-switch" role="group" data-i18n-aria="backendLabel" aria-label="Chat backend">
+                <button type="button" data-backend="opencode" class="active">OpenCode</button>
+                <button type="button" data-backend="direct" data-i18n="backendDirect">API langsung</button>
+              </div>
+              <button id="uploadBtn" class="chip-btn upload-btn" type="button" data-i18n-title="uploadTitle" data-i18n-aria="uploadTitle" title="Upload images, PDF, or text files">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v7M5 5l3-3 3 3M3 11v2h10v-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <input id="fileInput" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.csv,.json,.forma,.js,.ts,.py,.html,.css" multiple hidden />
+              <button id="attachStudio" class="chip-btn" type="button" data-i18n-title="attachStudioTitle" data-i18n-aria="attachStudioTitle" title="Attach the current studio script">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 12v2h10v-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span data-i18n="attachStudio">Kode studio</span>
+              </button>
+              <div id="providerWrap" class="chat-select opencode-only" hidden>
+                <span id="providerLabel" class="chat-select-label" data-i18n="provider">Provider</span>
+                <button id="providerSelect" class="chat-select-btn" type="button" aria-labelledby="providerLabel providerValue" aria-haspopup="listbox" aria-expanded="false" disabled>
+                  <span id="providerValue" class="chat-select-value"></span>
+                  <svg class="chat-select-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div class="chat-select-menu" role="listbox" aria-label="Provider" hidden></div>
+              </div>
+              <div id="modelWrap" class="chat-select opencode-only">
+                <span id="modelLabel" class="chat-select-label" data-i18n="model">Model</span>
+                <button id="modelSelect" class="chat-select-btn" type="button" aria-labelledby="modelLabel modelValue" aria-haspopup="listbox" aria-expanded="false" disabled>
+                  <span id="modelValue" class="chat-select-value"></span>
+                  <svg class="chat-select-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div class="chat-select-menu" role="listbox" aria-label="Model" hidden></div>
+              </div>
+              <div id="agentWrap" class="chat-select opencode-only">
+                <span id="agentLabel" class="chat-select-label" data-i18n="agent">Agent</span>
+                <button id="agentSelect" class="chat-select-btn" type="button" aria-labelledby="agentLabel agentValue" aria-haspopup="listbox" aria-expanded="false" disabled>
+                  <span id="agentValue" class="chat-select-value"></span>
+                  <svg class="chat-select-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <div class="chat-select-menu" role="listbox" aria-label="Agent" hidden></div>
+              </div>
+              <label id="directWrap" class="composer-select direct-only" hidden>
+                <span class="sr-only" data-i18n="model">Model</span>
+                <input id="directModel" type="text" autocomplete="off" spellcheck="false" placeholder="model-name" />
+              </label>
+            </div>
+            <div class="composer-right">
+              <button id="stopBtn" class="stop-btn" type="button" hidden data-i18n="stop">Stop</button>
+              <button id="sendBtn" class="send-btn" type="button" data-i18n="send">Kirim</button>
+            </div>
+          </div>
+        </div>
+        <p class="composer-hint"><span data-i18n="composerHint">Enter untuk kirim · Shift+Enter baris baru</span><span id="composerStatus"></span></p>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

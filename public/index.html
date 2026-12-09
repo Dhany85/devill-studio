@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Devill Studio — Ruang Kerja 3D Headless</title>
+  <meta name="description" content="Dasbor lokal untuk Forma, engine pemodelan 3D headless berbasis Rust." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/chat.css" />
+  <link rel="stylesheet" href="/studio-chat.css" />
+  <script type="module" src="/vendor/model-viewer.min.js"></script>
+  <script defer src="/storage.js"></script>
+  <script defer src="/app.js"></script>
+  <script defer src="/studio-chat.js"></script>
+  <script defer src="/links.js"></script>
+</head>
+<body class="studio-page">
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 4 42 14v20L24 44 6 34V14Z" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M6 14l18 10 18-10M24 24v20" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="24" cy="24" r="4.5" fill="currentColor"/>
+      </svg>
+      <div class="brand-copy">
+        <h1>DEVILL <span>STUDIO</span></h1>
+        <p data-i18n="tagline">Ruang kerja 3D headless · sesi lokal</p>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <span class="engine-chip" data-i18n-title="engineTitle" title="Modeling engine">
+        <span>WASM</span>
+        <b id="engineVersionHead">0.4.6</b>
+      </span>
+      <span id="providerChip" class="provider-chip" hidden>
+        <span>AI</span>
+        <b id="providerHead">-</b>
+      </span>
+      <span class="status-pill" data-i18n-title="backendStatus" title="Backend status">
+        <i id="statusDot" class="dot pending"></i>
+        <span id="statusText">menghubungkan</span>
+      </span>
+      <div class="lang-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
+        <button class="lang-btn" type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+        <button class="lang-btn active" type="button" data-lang="id" aria-pressed="true" title="Bahasa Indonesia">ID</button>
+      </div>
+      <button id="formaBtn" class="ghost-btn" type="button" data-i18n-title="formaOpen" data-i18n-aria="formaOpen" aria-haspopup="dialog" title="Buka alat Forma">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 9.4 4l2.2-.2.7 2.1 1.9 1.2-.8 2.1.8 2.1-1.9 1.2-.7 2.1-2.2-.2L8 16l-1.4-1.8-2.2.2-.7-2.1-1.9-1.2.8-2.1-.8-2.1 1.9-1.2.7-2.1 2.2.2Z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="8" cy="9" r="2.1" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+        <span class="btn-label" data-i18n="formaButton">Forma</span>
+      </button>
+      <button id="examplesBtn" class="ghost-btn" type="button" data-i18n-title="examplesOpen" data-i18n-aria="examplesOpen" title="Open starter models">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5h4v4h-4zM9.5 2.5h4v4h-4zM2.5 9.5h4v4h-4zM9.5 9.5h4v4h-4z" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+        <span class="btn-label" data-i18n="examplesButton">Contoh</span>
+      </button>
+      <a id="galleryLink" class="ghost-btn" href="/gallery.html" data-i18n-title="galleryOpen" title="Open saved 3D results">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="8.5" cy="8.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M21 15l-5-5L5 21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-label" data-i18n="galleryButton">Galeri</span>
+      </a>
+      <a id="settingsLink" class="ghost-btn icon-only" href="/settings.html" data-i18n-title="settingsOpen" data-i18n-aria="settingsOpen" title="Open settings" aria-label="Open settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel editor-panel" aria-labelledby="editorTitle">
+      <div class="panel-head">
+        <div class="panel-title">
+          <h2 id="editorTitle">Devill-Pipe</h2>
+          <span id="saveState" class="save-state" data-i18n-title="autosaved" title="Tersimpan otomatis secara lokal">tersimpan</span>
+        </div>
+        <div class="pane-switch" role="tablist" data-i18n-aria="paneSwitchLabel" aria-label="Editor or chat">
+          <button id="panePipe" class="pane-btn active" type="button" role="tab" aria-selected="true" aria-controls="pipePane" data-pane="pipe" data-i18n-title="paneEditor" data-i18n-aria="paneEditor" title="Editor" aria-label="Editor">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4-4 4 4 4M10 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span data-i18n="paneEditor">Editor</span>
+          </button>
+          <button id="paneChat" class="pane-btn" type="button" role="tab" aria-selected="false" aria-controls="chatPane" data-pane="chat" data-i18n-title="paneChat" data-i18n-aria="paneChat" title="Chat" aria-label="Chat">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10v7H7l-3 2.5v-2.5H3z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+            <span data-i18n="paneChat">Chat</span>
+          </button>
+        </div>
+        <div id="fileTools" class="file-tools">
+          <div class="tool-group" role="group" data-i18n-aria="fileActions" aria-label="File actions">
+            <button id="openBtn" class="mini-btn tool-btn" type="button" data-i18n-title="openTitle" data-i18n-aria="openTitle" title="Open a .forma file" aria-label="Open a .forma file">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h4l1.2 1.5h5.8v6.5h-11zM2.5 4.5V3h4l1.2 1.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+              <span class="tool-label" data-i18n="open">Buka</span>
+            </button>
+            <button id="saveBtn" class="mini-btn tool-btn" type="button" data-i18n-title="saveTitle" data-i18n-aria="saveTitle" title="Download this script (Ctrl+S)" aria-label="Download this script">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span class="tool-label" data-i18n="save">Simpan</span>
+            </button>
+            <button id="copyBtn" class="mini-btn tool-btn icon-only" type="button" data-i18n-title="copyTitle" data-i18n-aria="copyTitle" title="Copy script" aria-label="Copy script">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M10.5 5.5v-3h-8v8h3" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+            <button id="newBtn" class="mini-btn tool-btn icon-only" type="button" data-i18n-title="newTitle" data-i18n-aria="newTitle" title="Start a new script" aria-label="Start a new script">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 2H4v12h5M10 8h4M12 6v4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <span class="tool-divider" aria-hidden="true"></span>
+          <button id="wrapBtn" class="mini-btn tool-btn icon-only" type="button" data-i18n-title="wrapTitle" data-i18n-aria="wrapTitle" title="Soft-wrap long lines" aria-label="Soft-wrap long lines" aria-pressed="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4h11M2.5 8h9.5a2 2 0 1 1 0 4H9M2.5 12h4M9 10.5 10.5 12 9 13.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <input id="fileInput" type="file" accept=".forma,.txt" hidden />
+        </div>
+        <div id="chatTools" class="chat-tools" hidden>
+          <button id="scNew" class="mini-btn tool-btn" type="button" data-sc-i18n-title="newChat" title="New chat">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <span data-sc-i18n="newChat">Chat baru</span>
+          </button>
+          <button id="scHistoryBtn" class="mini-btn tool-btn icon-only" type="button" aria-haspopup="true" aria-expanded="false" data-sc-i18n-title="history" data-sc-i18n-aria="history" title="Chat history" aria-label="Chat history">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2.5V6H6" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 5v3.4l2.2 1.3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <a id="scFull" class="mini-btn tool-btn icon-only" href="/chat.html" target="_blank" rel="noopener" data-sc-i18n-title="fullChat" data-sc-i18n-aria="fullChat" title="Open full chat" aria-label="Open full chat">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3 7.5 8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div id="pipePane" class="pipe-pane" role="tabpanel" aria-labelledby="panePipe">
+        <div id="dropZone" class="editor-shell">
+        <pre id="lineNumbers" class="line-numbers" aria-hidden="true">1</pre>
+        <textarea id="code" class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" data-i18n-aria="editorAria" aria-label="Forma model script"></textarea>
+        <div id="dropHint" class="drop-hint" data-i18n="dropHint" hidden>Lepaskan file .forma untuk membukanya</div>
+      </div>
+
+      <div id="editorRef" class="editor-ref" aria-labelledby="editorRefTitle">
+        <div class="editor-ref-head">
+          <span id="editorRefTitle" data-i18n="quickRef">Referensi cepat</span>
+          <span data-i18n="quickRefHint">Klik untuk menyisipkan</span>
+        </div>
+        <div class="editor-ref-grid">
+          <button type="button" data-snippet="box(4, 2, 0.4)" title="box(4, 2, 0.4)">box(4, 2, 0.4)</button>
+          <button type="button" data-snippet="cyl(0.5, 1)" title="cyl(0.5, 1)">cyl(0.5, 1)</button>
+          <button type="button" data-snippet="| cut(cyl(0.25, 1))" title="| cut(cyl(0.25, 1))">| cut(cyl(0.25, 1))</button>
+          <button type="button" data-snippet='| bevel("vertical", 0.08)' title='| bevel("vertical", 0.08)'>| bevel("vertical", 0.08)</button>
+          <button type="button" data-snippet="| shell(0.12, open_top=true)" title="| shell(0.12, open_top=true)">| shell(0.12, open_top=true)</button>
+          <button type="button" data-snippet="| move(1.2, 0.5, 0.8)" title="| move(1.2, 0.5, 0.8)">| move(1.2, 0.5, 0.8)</button>
+          <button type="button" data-snippet='units("mm")' title='units("mm")'>units("mm")</button>
+          <button type="button" data-snippet="| decimate(0.5)" title="| decimate(0.5)">| decimate(0.5)</button>
+          <button type="button" data-snippet="clearance(a, b)" title="clearance(a, b)">clearance(a, b)</button>
+          <button type="button" data-snippet="section(part, 0)" title="section(part, 0)">section(part, 0)</button>
+        </div>
+        <div class="editor-ref-foot">
+          <span><kbd>Ctrl</kbd> <kbd>↵</kbd> <span data-i18n="runModel">Jalankan model</span></span>
+          <span><kbd>Ctrl</kbd> <kbd>S</kbd> <span data-i18n="save">Simpan</span></span>
+        </div>
+      </div>
+
+      <div class="editor-meta">
+        <span><b id="lineCount">1</b> <span data-i18n="lines">baris</span></span>
+        <span><b id="charCount">0</b> <span data-i18n="chars">karakter</span></span>
+        <span class="meta-sep" aria-hidden="true"></span>
+        <span id="exampleNote">script kustom</span>
+      </div>
+
+      <div class="controls">
+        <label class="field">
+          <span data-i18n="view">Tampilan</span>
+          <select id="view">
+            <option value="iso" data-i18n="viewIso">Isometrik</option>
+            <option value="quad" data-i18n="viewQuad">Quad</option>
+            <option value="front" data-i18n="viewFront">Depan</option>
+            <option value="back" data-i18n="viewBack">Belakang</option>
+            <option value="right" data-i18n="viewRight">Kanan</option>
+            <option value="left" data-i18n="viewLeft">Kiri</option>
+            <option value="top" data-i18n="viewTop">Atas</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="render">Render</span>
+          <select id="size">
+            <option value="512">512 px</option>
+            <option value="640" selected>640 px</option>
+            <option value="960">960 px</option>
+            <option value="1280">1280 px</option>
+          </select>
+        </label>
+        <div class="field field-check">
+          <span data-i18n="scopeField">Cakupan</span>
+          <label class="check-field">
+            <input type="checkbox" id="scene" checked />
+            <span data-i18n="allParts">Semua part</span>
+          </label>
+        </div>
+        <button id="run" class="run-button" type="button">
+          <span class="run-icon" aria-hidden="true"></span>
+          <span id="runLabel" data-i18n="runModel">Jalankan model</span>
+          <kbd>Ctrl ↵</kbd>
+        </button>
+      </div>
+
+      <div id="error" class="error-box" role="alert" hidden></div>
+      </div>
+
+      <div id="chatPane" class="studio-chat" role="tabpanel" aria-labelledby="paneChat" hidden>
+        <div id="scHistory" class="sc-history" hidden>
+          <div class="sc-history-head">
+            <span data-sc-i18n="history">Riwayat</span>
+            <button id="scHistoryClose" class="sc-icon" type="button" data-sc-i18n-title="close" data-sc-i18n-aria="close" title="Tutup" aria-label="Tutup">×</button>
+          </div>
+          <div id="scHistoryList" class="sc-history-list"></div>
+        </div>
+
+        <div id="scScroll" class="sc-scroll">
+          <div id="scMessages" class="sc-messages"></div>
+          <div id="scWelcome" class="sc-welcome">
+            <svg class="sc-welcome-icon" viewBox="0 0 32 32" aria-hidden="true">
+              <path d="M16 3.2 27 9.6v12.8L16 28.8 5 22.4V9.6Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="m5 9.6 11 6.4 11-6.4M16 16v12.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            </svg>
+            <h3 class="sc-welcome-title" data-sc-i18n="welcomeTitle">Apa yang ingin Anda buat?</h3>
+            <p class="sc-welcome-lead" data-sc-i18n="welcomeLead">Minta model 3D baru, perbaiki script Forma, atau tanyakan cara kerja engine.</p>
+          </div>
+        </div>
+
+        <div class="sc-composer-wrap">
+          <div id="scNotice" class="sc-notice" role="status" hidden></div>
+          <div id="scAttachments" class="sc-attachments" role="list" hidden></div>
+          <div id="scContext" class="sc-context" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 10 10 6M5 8 3.5 9.5a3 3 0 0 0 4.2 4.2L9 12.5M11 8l1.5-1.5a3 3 0 0 0-4.2-4.2L7 3.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span data-sc-i18n="contextAttached">Kode studio dilampirkan</span>
+            <button id="scContextRemove" type="button" data-sc-i18n-title="contextRemove" data-sc-i18n-aria="contextRemove" title="Hapus kode studio" aria-label="Hapus kode studio"><span aria-hidden="true">×</span></button>
+          </div>
+          <div class="sc-composer">
+            <textarea id="scPrompt" rows="1" spellcheck="true" data-sc-i18n-placeholder="composerPlaceholder" data-sc-i18n-aria="composerLabel" aria-label="Message for the assistant" aria-describedby="scHint" placeholder="Tulis pesan…"></textarea>
+            <div class="sc-composer-controls">
+              <div class="sc-controls-left">
+                <button id="scUpload" class="sc-chip sc-upload" type="button" data-sc-i18n-title="uploadTitle" data-sc-i18n-aria="uploadTitle" title="Unggah file">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v7M5 5l3-3 3 3M3 11v2h10v-2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <input id="scFiles" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.csv,.json,.forma,.js,.ts,.py,.html,.css" multiple hidden />
+                <button id="scAttach" class="sc-chip" type="button" data-sc-i18n-title="attachStudioTitle" data-sc-i18n-aria="attachStudioTitle" title="Lampirkan script studio saat ini">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8a3 3 0 0 0 4.2 4.2L14 7.5a4.5 4.5 0 0 0-6.4-6.4L3 5.8a6 6 0 0 0 8.5 8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-sc-i18n="attachStudio">Kode studio</span>
+                </button>
+                <div id="scProviderWrap" class="sc-select" hidden>
+                  <span id="scProviderLabel" class="sc-select-label" data-sc-i18n="provider">Provider</span>
+                  <button id="scProvider" class="sc-select-btn" type="button" aria-labelledby="scProviderLabel scProviderValue" aria-haspopup="listbox" aria-expanded="false" disabled>
+                    <span id="scProviderValue" class="sc-select-value"></span>
+                    <svg class="sc-select-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <div class="sc-select-menu" role="listbox" aria-label="Provider" hidden></div>
+                </div>
+                <div id="scModelWrap" class="sc-select">
+                  <span id="scModelLabel" class="sc-select-label" data-sc-i18n="model">Model</span>
+                  <button id="scModel" class="sc-select-btn" type="button" aria-labelledby="scModelLabel scModelValue" aria-haspopup="listbox" aria-expanded="false" disabled>
+                    <span id="scModelValue" class="sc-select-value"></span>
+                    <svg class="sc-select-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <div class="sc-select-menu" role="listbox" aria-label="Model" hidden></div>
+                </div>
+                <div id="scAgentWrap" class="sc-select">
+                  <span id="scAgentLabel" class="sc-select-label" data-sc-i18n="agent">Agent</span>
+                  <button id="scAgent" class="sc-select-btn" type="button" aria-labelledby="scAgentLabel scAgentValue" aria-haspopup="listbox" aria-expanded="false" disabled>
+                    <span id="scAgentValue" class="sc-select-value"></span>
+                    <svg class="sc-select-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="m1 1 4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <div class="sc-select-menu" role="listbox" aria-label="Agent" hidden></div>
+                </div>
+              </div>
+              <div class="sc-controls-right">
+                <button id="scStop" class="sc-stop" type="button" data-sc-i18n="stop" hidden>Stop</button>
+                <button id="scSend" class="sc-send" type="button" data-sc-i18n="send">Kirim</button>
+              </div>
+            </div>
+          </div>
+          <div id="scHint" class="sc-hint">
+            <span data-sc-i18n="composerHint">Enter untuk kirim · Shift+Enter baris baru</span>
+            <span id="scStatus"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel viewer-panel" aria-labelledby="viewerTitle">
+      <div class="viewer-head">
+        <div class="tabs" role="tablist" data-i18n-aria="previewMode" aria-label="Preview mode">
+          <button class="tab active" data-tab="3d" role="tab" aria-selected="true">3D</button>
+          <button class="tab" data-tab="render" role="tab" aria-selected="false" data-i18n="renderTab">Render</button>
+          <button class="tab" data-tab="blueprint" role="tab" aria-selected="false" data-i18n="blueprint">Cetak biru</button>
+        </div>
+        <div class="viewer-actions">
+          <button id="assemblyBtn" class="assembly-btn" type="button" data-i18n="assembly" hidden>Rakitan</button>
+          <span id="scopeLabel" class="scope-label" hidden>Rakitan</span>
+          <div class="export-wrap">
+            <button id="exportBtn" class="export-btn" type="button" aria-haspopup="menu" aria-expanded="false" disabled>
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M5 7l3 3 3-3M3 12.5h10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span data-i18n="export">Ekspor</span>
+              <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div id="exportMenu" class="export-menu" role="menu" data-i18n-aria="exportFormat" aria-label="Export format" hidden>
+              <p class="menu-label" data-i18n="meshCad">Mesh &amp; CAD</p>
+              <button type="button" role="menuitem" data-format="glb"><b>GLB</b><span data-i18n="scene3d">Scene 3D</span></button>
+              <button type="button" role="menuitem" data-format="step"><b>STEP</b><span>B-Rep AP214</span></button>
+              <button type="button" role="menuitem" data-format="stl"><b>STL</b><span data-i18n="printing">Cetak 3D</span></button>
+              <button type="button" role="menuitem" data-format="3mf"><b>3MF</b><span data-i18n="printColour">Cetak + warna</span></button>
+              <button type="button" role="menuitem" data-format="obj"><b>OBJ</b><span data-i18n="plainMesh">Mesh polos</span></button>
+              <p class="menu-label" data-i18n="drawings">Gambar teknik</p>
+              <button type="button" role="menuitem" data-format="png"><b>PNG</b><span data-i18n="studioRender">Render studio</span></button>
+              <button type="button" role="menuitem" data-format="svg"><b>SVG</b><span data-i18n="dimensionedBlueprint">Cetak biru berdimensi</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="stage" class="stage">
+        <div id="empty" class="empty-state">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M32 6 56 20v24L32 58 8 44V20Z" fill="none" stroke="currentColor" stroke-width="2"/>
+            <path d="M8 20l24 14 24-14M32 34v24" fill="none" stroke="currentColor" stroke-width="2"/>
+          </svg>
+          <strong data-i18n="noModel">Belum ada model</strong>
+          <span data-i18n="emptyHint">Pilih model contoh atau tulis script, lalu klik Jalankan.</span>
+        </div>
+
+        <model-viewer id="viewer" class="media" data-i18n-alt="viewerAlt" alt="Pratinjau model 3D Forma" hidden loading="eager"
+          camera-controls auto-rotate rotation-per-second="12deg" shadow-intensity="1" shadow-softness="0.85"
+          exposure="0.82" interaction-prompt="none" tone-mapping="aces"
+          camera-orbit="40deg 55deg auto" field-of-view="32deg">
+        </model-viewer>
+
+        <img id="render" class="media" data-i18n-alt="renderAlt" alt="Render studio Forma" hidden />
+        <img id="blueprint" class="media" data-i18n-alt="blueprintAlt" alt="Cetak biru teknis Forma" hidden />
+
+        <div id="stageMeta" class="stage-meta" hidden>
+          <span class="stage-meta-item"><i class="dot ok"></i><span id="stageEval">—</span></span>
+          <span class="stage-meta-sep" aria-hidden="true"></span>
+          <span id="stageUnit" class="stage-meta-unit">m</span>
+        </div>
+
+        <div id="stageAxis" class="stage-axis" aria-hidden="true" hidden>
+          <svg viewBox="0 0 64 64">
+            <path d="M32 34v20" stroke="#8ab4f8" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M32 34 14 44" stroke="#d99494" stroke-width="1.5" stroke-linecap="round"/>
+            <path d="M32 34 50 44" stroke="#8fd3a8" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="32" cy="34" r="2" fill="#a9b7c7"/>
+            <text x="35" y="56" fill="#8ab4f8">Z</text>
+            <text x="8" y="49" fill="#d99494">X</text>
+            <text x="51" y="49" fill="#8fd3a8">Y</text>
+          </svg>
+        </div>
+
+        <div id="stageTools" class="stage-tools" hidden>
+          <button id="resetView" class="stage-btn" type="button" data-i18n-title="resetCamera" data-i18n-aria="resetCamera" title="Reset camera" aria-label="Reset camera">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6V3h3M13 10v3h-3M13 6a5 5 0 0 0-9-2M3 10a5 5 0 0 0 9 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="autoRotate" class="stage-btn active" type="button" title="Hentikan putar otomatis" aria-label="Hentikan putar otomatis" aria-pressed="true">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55M13 2v3h-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="fullscreen" class="stage-btn" type="button" title="Layar penuh" aria-label="Layar penuh" aria-pressed="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3H3v3M10 3h3v3M6 13H3v-3M10 13h3v-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+
+        <div id="loader" class="loader" hidden>
+          <span class="spinner" aria-hidden="true"></span>
+          <span data-i18n="buildingGeometry">Membangun geometri…</span>
+        </div>
+      </div>
+
+      <div class="stats" data-i18n-aria="statsAria" aria-label="Model statistics">
+        <div class="stat"><span data-i18n="statParts">Part</span><strong id="statParts">—</strong></div>
+        <div class="stat"><span data-i18n="statFaces">Sisi</span><strong id="statFaces">—</strong></div>
+        <div class="stat"><span data-i18n="statVerts">Titik</span><strong id="statVerts">—</strong></div>
+        <div class="stat"><span data-i18n="statVolume">Volume</span><strong id="statVolume">—</strong></div>
+        <div class="stat"><span data-i18n="statWatertight" data-i18n-title="watertightHint" title="Pemeriksaan mesh kedap air">Kedap air</span><strong id="statWatertight">—</strong></div>
+      </div>
+
+      <details id="detailsPanel" class="details">
+        <summary data-i18n="topology">Detail topologi</summary>
+        <div class="details-grid">
+          <div><span data-i18n="detailEdges">Rusuk</span><strong id="detailEdges">—</strong></div>
+          <div><span data-i18n="detailTris">Segitiga</span><strong id="detailTris">—</strong></div>
+          <div><span data-i18n="detailComponents">Komponen</span><strong id="detailComponents">—</strong></div>
+          <div><span data-i18n="detailGenus">Genus</span><strong id="detailGenus">—</strong></div>
+          <div><span data-i18n="detailNonManifold">Non-manifold</span><strong id="detailNonManifold">—</strong></div>
+          <div><span data-i18n="detailBoundary">Rusuk batas</span><strong id="detailBoundary">—</strong></div>
+          <div><span data-i18n="detailArea">Luas permukaan</span><strong id="detailArea">—</strong></div>
+          <div class="wide"><span data-i18n="detailBbox">Kotak batas</span><strong id="detailBbox">—</strong></div>
+        </div>
+      </details>
+
+      <details id="qualityPanel" class="details quality-panel" hidden>
+        <summary>
+          <span data-i18n="qualityTitle">Kualitas &amp; kontak</span>
+          <span id="qualityBadge" class="quality-badge" hidden></span>
+        </summary>
+        <div id="qualityBody" class="quality-body"></div>
+      </details>
+
+      <div id="observation" class="observation" hidden></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span><span data-i18n="footerLead">Devill Studio · UI lokal untuk</span> <a href="https://github.com/wrong-nebula/forma" target="_blank" rel="noreferrer">forma-3d</a></span>
+    <span class="footer-meta" data-i18n="footerMeta">berjalan di 127.0.0.1 · GPL-3.0</span>
+  </footer>
+
+  <dialog id="examplesDialog" class="examples-dialog" aria-labelledby="examplesTitle">
+    <div class="examples-head">
+      <div class="examples-heading">
+        <span class="eyebrow" data-i18n="examplesEyebrow">Galeri</span>
+        <h2 id="examplesTitle" data-i18n="starterModels">Model contoh</h2>
+        <p class="examples-lead" data-i18n="examplesLead">Mulai dari model yang sudah teruji. Setiap contoh memakai Forma-Pipe dan bisa langsung dibuka di editor.</p>
+      </div>
+      <div class="examples-actions">
+        <span id="exampleCount" class="rail-count">6 model</span>
+        <button id="examplesClose" class="mini-btn" type="button" data-i18n="close">Tutup</button>
+      </div>
+    </div>
+    <div id="exampleGrid" class="example-grid"></div>
+  </dialog>
+
+  <dialog id="replaceDialog" class="confirm-dialog" aria-labelledby="replaceTitle">
+    <div class="confirm-body">
+      <span class="eyebrow" data-i18n="replaceEyebrow">Ganti model</span>
+      <h2 id="replaceTitle" data-i18n="replaceTitle">Ganti model di editor?</h2>
+      <p id="replaceText" class="confirm-text"></p>
+      <div class="confirm-actions">
+        <button id="replaceCancel" class="mini-btn" type="button" data-i18n="cancel">Batal</button>
+        <button id="replaceAccept" class="primary-btn" type="button" data-i18n="replaceAction">Ganti model</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="formaDialog" class="forma-dialog" aria-labelledby="formaTitle">
+    <div class="forma-head">
+      <div class="forma-heading">
+        <span class="eyebrow" data-i18n="formaEyebrow">Engine</span>
+        <h2 id="formaTitle" data-i18n="formaTitle">Alat Forma</h2>
+        <p class="forma-lead" data-i18n="formaLead">Diagnosa lint, fitur mesh, impor aset, dan referensi bahasa resmi Forma.</p>
+      </div>
+      <button id="formaClose" class="mini-btn" type="button" data-i18n="close">Tutup</button>
+    </div>
+    <div class="forma-tabs" role="tablist" data-i18n-aria="formaTabsLabel" aria-label="Forma tools">
+      <button id="formaTabDiagnoseBtn" class="forma-tab active" type="button" role="tab" aria-selected="true" aria-controls="formaPanelDiagnose" data-forma-tab="diagnose" data-i18n="formaTabDiagnose">Diagnosa</button>
+      <button id="formaTabFeaturesBtn" class="forma-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="formaPanelFeatures" data-forma-tab="features" data-i18n="formaTabFeatures">Fitur mesh</button>
+      <button id="formaTabSpecBtn" class="forma-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="formaPanelSpec" data-forma-tab="spec" data-i18n="formaTabSpec">Spesifikasi</button>
+      <button id="formaTabImportBtn" class="forma-tab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="formaPanelImport" data-forma-tab="import" data-i18n="formaTabImport">Impor</button>
+    </div>
+    <div class="forma-options">
+      <label class="field field-compact">
+        <span data-i18n="formaUnit">Satuan</span>
+        <select id="formaUnit">
+          <option value="" data-i18n="formaUnitAuto">Ikuti script</option>
+          <option value="m">m</option>
+          <option value="cm">cm</option>
+          <option value="mm">mm</option>
+          <option value="um">µm</option>
+          <option value="in">in</option>
+          <option value="ft">ft</option>
+        </select>
+      </label>
+      <label class="field field-compact">
+        <span data-i18n="formaDialect">Dialek</span>
+        <select id="formaDialect">
+          <option value="pipe">Forma-Pipe</option>
+          <option value="compact">Forma-DSL</option>
+        </select>
+      </label>
+      <label class="check-field forma-check">
+        <input type="checkbox" id="formaStrict" checked />
+        <span data-i18n="formaStrict">Pemeriksaan manifold ketat</span>
+      </label>
+      <span class="forma-hint" data-i18n="formaOptionsHint">Berlaku untuk Jalankan, diagnosa, fitur, dan ekspor.</span>
+    </div>
+    <div class="forma-body">
+      <section id="formaPanelDiagnose" class="forma-panel" role="tabpanel" aria-labelledby="formaTabDiagnoseBtn" data-forma-panel="diagnose">
+        <div class="forma-toolbar">
+          <button id="formaCheck" class="primary-btn" type="button" data-i18n="formaCheck">Periksa model</button>
+          <label class="check-field"><input id="formaRawBox" type="checkbox" /><span data-i18n="formaRawBox">Sertakan kotak mentah</span></label>
+          <span id="formaCheckStatus" class="forma-status" role="status"></span>
+        </div>
+        <div id="formaDiagnose" class="forma-result" hidden></div>
+        <p id="formaDiagnoseEmpty" class="forma-empty" data-i18n="formaDiagnoseEmpty">Jalankan model atau klik Periksa model untuk melihat temuan lint dan kontak antar-part.</p>
+      </section>
+      <section id="formaPanelFeatures" class="forma-panel" role="tabpanel" aria-labelledby="formaTabFeaturesBtn" data-forma-panel="features" hidden>
+        <div class="forma-toolbar">
+          <label class="field field-compact"><span data-i18n="formaPart">Part</span><select id="formaPart"></select></label>
+          <button id="formaFeatures" class="primary-btn" type="button" data-i18n="formaCompute">Hitung fitur</button>
+          <span id="formaFeatureStatus" class="forma-status" role="status"></span>
+        </div>
+        <div id="formaFeatureResult" class="forma-result" hidden></div>
+        <p id="formaFeatureEmpty" class="forma-empty" data-i18n="formaFeatureEmpty">Pilih part lalu hitung bidang, bore/boss, simetri, dan ketebalan dinding.</p>
+      </section>
+      <section id="formaPanelSpec" class="forma-panel" role="tabpanel" aria-labelledby="formaTabSpecBtn" data-forma-panel="spec" hidden>
+        <div class="forma-toolbar">
+          <label class="field field-compact"><span data-i18n="formaSpecDialect">Dialek</span><select id="formaSpecDialect"><option value="pipe">Forma-Pipe</option><option value="compact">Forma-DSL</option></select></label>
+          <label class="field field-compact"><span data-i18n="formaSpecTopic">Topik</span><select id="formaSpecTopic"><option value="" data-i18n="formaSpecOverview">Ringkas</option><option value="deform">Deform</option><option value="curves">Curves</option><option value="uv">UV</option><option value="normals">Normals</option><option value="remesh">Remesh</option><option value="scene">Scene</option></select></label>
+          <label class="check-field"><input id="formaSpecGbnf" type="checkbox" /><span>GBNF</span></label>
+          <button id="formaSpecReload" class="mini-btn" type="button" data-i18n="formaReload">Muat</button>
+          <button id="formaSpecCopy" class="mini-btn" type="button" data-i18n="copy">Salin</button>
+          <button id="formaSpecDownload" class="mini-btn" type="button" data-i18n="formaDownload">Unduh</button>
+          <span id="formaSpecStatus" class="forma-status" role="status"></span>
+        </div>
+        <pre id="formaSpecText" class="forma-spec" tabindex="0">…</pre>
+      </section>
+      <section id="formaPanelImport" class="forma-panel" role="tabpanel" aria-labelledby="formaTabImportBtn" data-forma-panel="import" hidden>
+        <div id="formaDrop" class="forma-drop" role="button" tabindex="0">
+          <strong data-i18n="formaImportTitle">Impor mesh</strong>
+          <span data-i18n="formaImportHint">GLB, OBJ, atau STL · maksimal 16 MB</span>
+          <span id="formaImportStatus" class="forma-status" role="status"></span>
+        </div>
+        <input id="formaFile" type="file" accept=".glb,.obj,.stl" hidden />
+        <div id="formaImportResult" class="forma-result" hidden></div>
+        <div class="forma-assets-head">
+          <span data-i18n="formaAssets">Aset tersimpan</span>
+          <span id="formaAssetsStatus" class="forma-status" role="status"></span>
+          <button id="formaAssetsReload" class="mini-btn" type="button" data-i18n="formaReload">Muat</button>
+        </div>
+        <div id="formaAssets" class="forma-assets"></div>
+        <p id="formaImportEmpty" class="forma-empty" data-i18n="formaImportEmpty">Impor mesh lalu sisipkan part = load("nama.glb") ke editor. Aset disimpan lokal dan dipakai oleh Forma.</p>
+      </section>
+    </div>
+    <div class="forma-foot">
+      <span data-i18n="formaFoot">Forma headless GPL-3.0 · semua proses lokal</span>
+      <span id="formaEngineVersion" class="forma-mono">0.4.6</span>
+    </div>
+  </dialog>
+
+  <dialog id="galleryDialog" class="embed-dialog" tabindex="-1" aria-labelledby="galleryDialogTitle">
+    <div class="embed-head">
+      <div>
+        <span class="eyebrow" data-i18n="galleryEyebrow">Arsip</span>
+        <h2 id="galleryDialogTitle" data-i18n="galleryTitle">Galeri 3D</h2>
+      </div>
+      <div class="embed-actions">
+        <button class="mini-btn" type="button" data-embed-close data-i18n="close">Tutup</button>
+      </div>
+    </div>
+    <iframe id="galleryFrame" class="embed-frame" data-src="/gallery.html?embed=1" data-i18n-title="galleryTitle" title="3D gallery"></iframe>
+  </dialog>
+
+  <dialog id="settingsDialog" class="embed-dialog" tabindex="-1" aria-labelledby="settingsDialogTitle">
+    <div class="embed-head settings-embed-head">
+      <div class="embed-title">
+        <span class="eyebrow" data-i18n="settingsEyebrow">Ruang kerja</span>
+        <h2 id="settingsDialogTitle" data-i18n="settingsTitle">Pengaturan</h2>
+      </div>
+      <div class="embed-tabs" role="tablist" data-i18n-aria="settingsTabsLabel" aria-label="Settings sections">
+        <button class="embed-tab active" type="button" role="tab" aria-selected="true" data-settings-embed-tab="general" data-i18n="settingsTabGeneral">Umum</button>
+        <button class="embed-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-settings-embed-tab="chat" data-i18n="settingsTabChat">Chat</button>
+        <button class="embed-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-settings-embed-tab="mcp" data-i18n="settingsTabMcp">MCP</button>
+        <button class="embed-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-settings-embed-tab="forma" data-i18n="settingsTabForma">Forma</button>
+        <button class="embed-tab" type="button" role="tab" aria-selected="false" tabindex="-1" data-settings-embed-tab="data" data-i18n="settingsTabData">Data</button>
+      </div>
+      <div class="embed-actions">
+        <button class="mini-btn" type="button" data-embed-close data-i18n="close">Tutup</button>
+      </div>
+    </div>
+    <iframe id="settingsFrame" class="embed-frame" data-src="/settings.html?embed=1" data-i18n-title="settingsTitle" title="Settings"></iframe>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

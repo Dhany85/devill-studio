@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Devill Studio — Galeri 3D</title>
+  <meta name="description" content="Saved 3D renders from Devill Studio." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+  <link rel="stylesheet" href="/pages.css" />
+  <link rel="stylesheet" href="/gallery.css" />
+  <script defer src="/storage.js"></script>
+  <script defer src="/gallery.js"></script>
+  <script defer src="/embed.js"></script>
+  <script defer src="/links.js"></script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M24 4 42 14v20L24 44 6 34V14Z" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M6 14l18 10 18-10M24 24v20" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="24" cy="24" r="4.5" fill="currentColor"/>
+      </svg>
+      <div class="brand-copy">
+        <h1>DEVILL <span>STUDIO</span></h1>
+        <p data-i18n="brandTagline">Arsip hasil 3D</p>
+      </div>
+    </a>
+
+    <div class="top-actions">
+      <div class="lang-switch" role="group" data-i18n-aria="languageLabel" aria-label="Language">
+        <button class="lang-btn" type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
+        <button class="lang-btn active" type="button" data-lang="id" aria-pressed="true" title="Bahasa Indonesia">ID</button>
+      </div>
+      <a class="ghost-btn" href="/chat.html" target="_blank" rel="noopener" data-i18n-title="chatOpen" data-i18n-aria="chatOpen" title="Open AI chat" aria-label="Open AI chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 9h8M8 12h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="btn-label" data-i18n="chatButton">Chat</span>
+      </a>
+      <a id="studioLink" class="ghost-btn" href="/" data-i18n-title="backToStudio" data-i18n-aria="backToStudio" title="Back to studio" aria-label="Back to studio">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3.5 5 8l4.5 4.5M5.5 8H13" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="btn-label" data-i18n="studioButton">Studio</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="page-main">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow" data-i18n="galleryEyebrow">Arsip</span>
+        <h1 data-i18n="galleryTitle">Galeri 3D</h1>
+        <p data-i18n="galleryLead">Setiap render yang berhasil disimpan otomatis di sini, lengkap dengan gambar render, file model, dan statistiknya.</p>
+      </div>
+      <span id="galleryCount" class="page-count">0</span>
+    </div>
+
+    <div class="gallery-toolbar">
+      <label class="gallery-search">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.4" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="m10.3 10.3 3.2 3.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <input id="gallerySearch" type="search" autocomplete="off" spellcheck="false" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchLabel" placeholder="Cari nama atau part…" aria-label="Search saved results" />
+      </label>
+      <div class="gallery-filters" role="group" data-i18n-aria="filterLabel" aria-label="Result type">
+        <button class="gallery-filter active" type="button" data-filter="all" aria-pressed="true" data-i18n="filterAll">Semua</button>
+        <button class="gallery-filter" type="button" data-filter="example" aria-pressed="false" data-i18n="filterExample">Contoh</button>
+        <button class="gallery-filter" type="button" data-filter="custom" aria-pressed="false" data-i18n="filterCustom">Kustom</button>
+      </div>
+      <label class="gallery-toggle" data-i18n-title="versionsHint" title="Tampilkan setiap versi yang tersimpan">
+        <input id="galleryVersions" type="checkbox" />
+        <span data-i18n="allVersions">Semua versi</span>
+      </label>
+      <label class="gallery-sort">
+        <span data-i18n="sortLabel">Urutkan</span>
+        <select id="gallerySort" data-i18n-aria="sortLabel" aria-label="Sort results">
+          <option value="newest" data-i18n="sortNewest">Terbaru</option>
+          <option value="oldest" data-i18n="sortOldest">Terlama</option>
+          <option value="name" data-i18n="sortName">Nama A–Z</option>
+        </select>
+      </label>
+      <span id="gallerySummary" class="gallery-summary" aria-live="polite"></span>
+    </div>
+
+    <div id="galleryStatus" class="page-status gallery-status" role="alert" hidden>
+      <span id="galleryStatusText"></span>
+      <button id="galleryRetry" class="mini-btn" type="button" data-i18n="retry">Coba lagi</button>
+    </div>
+
+    <div id="galleryGrid" class="gallery-grid" aria-busy="true"></div>
+
+    <div id="galleryEmpty" class="empty-panel" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="8.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M21 15l-5-5L5 21" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <strong id="galleryEmptyTitle" data-i18n="galleryEmptyTitle">Belum ada hasil tersimpan</strong>
+      <span id="galleryEmptyHint" data-i18n="galleryEmptyHint">Jalankan model di studio. Setiap render yang berhasil akan diarsipkan di sini secara otomatis.</span>
+      <button id="galleryEmptyAction" class="primary-btn" type="button" data-i18n="openStudio">Buka studio</button>
+    </div>
+  </main>
+
+  <dialog id="previewDialog" class="preview-dialog" aria-labelledby="previewTitle">
+    <div class="preview-head">
+      <div class="preview-heading">
+        <span class="eyebrow" data-i18n="previewEyebrow">Render tersimpan</span>
+        <h2 id="previewTitle">—</h2>
+      </div>
+      <div class="preview-head-actions">
+        <div class="preview-nav">
+          <button id="previewPrev" class="icon-btn" type="button" data-i18n-aria="previous" data-i18n-title="previous" aria-label="Previous result" title="Previous result">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <span id="previewCount" class="preview-count">1 / 1</span>
+          <button id="previewNext" class="icon-btn" type="button" data-i18n-aria="next" data-i18n-title="next" aria-label="Next result" title="Next result">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <button id="previewClose" class="mini-btn" type="button" data-i18n="close">Tutup</button>
+      </div>
+    </div>
+    <div class="preview-body">
+      <div class="preview-media">
+        <img id="previewImage" alt="" />
+      </div>
+      <aside class="preview-side">
+        <div id="previewFacts" class="preview-facts"></div>
+        <section id="previewPartsWrap" class="preview-parts-wrap" hidden>
+          <h3 data-i18n="partList">Daftar part</h3>
+          <div id="previewParts" class="preview-parts"></div>
+        </section>
+        <div class="preview-actions">
+          <button id="previewOpen" class="primary-btn" type="button" data-i18n="openInStudio">Buka di studio</button>
+          <div class="preview-downloads">
+            <a id="previewDownload" class="mini-btn" href="#" download data-i18n="downloadGlb">Unduh GLB</a>
+            <a id="previewDownloadPng" class="mini-btn" href="#" download data-i18n="downloadPng">Unduh PNG</a>
+            <a id="previewDownloadSource" class="mini-btn" href="#" download data-i18n="downloadSource">Unduh .forma</a>
+          </div>
+          <button id="previewDelete" class="mini-btn danger" type="button" data-i18n="delete">Hapus</button>
+        </div>
+      </aside>
+    </div>
+    <div class="preview-foot">
+      <span id="previewMeta" class="preview-meta"></span>
+    </div>
+  </dialog>
+
+  <dialog id="deleteDialog" class="confirm-dialog" aria-labelledby="deleteTitle">
+    <div class="confirm-body">
+      <span class="eyebrow" data-i18n="deleteEyebrow">Hapus hasil</span>
+      <h2 id="deleteTitle" data-i18n="deleteTitle">Hapus hasil ini?</h2>
+      <p id="deleteText" class="confirm-text"></p>
+      <div class="confirm-actions">
+        <button id="deleteCancel" class="mini-btn" type="button" data-i18n="cancel">Batal</button>
+        <button id="deleteConfirm" class="mini-btn danger" type="button" data-i18n="deleteConfirmAction">Hapus</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="openDialog" class="confirm-dialog" aria-labelledby="openTitle">
+    <div class="confirm-body">
+      <span class="eyebrow" data-i18n="openEyebrow">Buka di studio</span>
+      <h2 id="openTitle" data-i18n="openConfirmTitle">Ganti isi editor?</h2>
+      <p id="openText" class="confirm-text"></p>
+      <div class="confirm-actions">
+        <button id="openCancel" class="mini-btn" type="button" data-i18n="cancel">Batal</button>
+        <button id="openConfirm" class="primary-btn" type="button" data-i18n="openConfirmAction">Buka di studio</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
