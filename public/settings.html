@@ -253,7 +253,6 @@
         <div class="settings-head chat-settings-head">
           <div>
             <h2 id="chatSettingsTitle" data-i18n="chatTitle">Chat &amp; AI agent</h2>
-            <p data-i18n="chatLead">Choose the default chat backend, model, and how much the assistant may do on its own.</p>
           </div>
           <span id="chatStatus" class="mcp-status">
             <i class="dot pending"></i>
@@ -264,7 +263,6 @@
           <div class="settings-pair">
             <label class="settings-field" for="chatBackend">
               <b data-i18n="chatBackend">Default backend</b>
-              <span data-i18n="chatBackendHint">OpenCode uses your local AI agent. Direct API calls any OpenAI-compatible endpoint.</span>
               <select id="chatBackend">
                 <option value="opencode" data-i18n="chatBackendOpencode">OpenCode</option>
                 <option value="direct" data-i18n="chatBackendDirect">Direct API</option>
@@ -272,7 +270,6 @@
             </label>
             <label class="settings-field" for="chatPermission">
               <b data-i18n="chatPermission">Action permission</b>
-              <span data-i18n="chatPermissionHint">Automatic applies and runs Forma code without asking. Ask first confirms each apply; Code only disables Apply and tools.</span>
               <select id="chatPermission">
                 <option value="auto" data-i18n="chatPermissionAuto">Automatic</option>
                 <option value="confirm" data-i18n="chatPermissionConfirm">Ask first</option>
@@ -297,7 +294,6 @@
               <span class="eyebrow" data-i18n="chatProvidersEyebrow">Provider AI</span>
               <b data-i18n="chatProvidersTitle">Kredensial API langsung</b>
             </div>
-            <p class="settings-note" data-i18n="chatProvidersHint">Pilih provider, tempel API key resmi, lalu uji koneksi. Key disimpan terenkripsi di server dan tidak pernah dikirim kembali ke browser.</p>
             <div id="chatProviderTabs" class="chat-provider-tabs" role="tablist" aria-label="Provider AI">
               <button type="button" class="chat-provider-tab" data-provider="gemini" role="tab" aria-selected="false">Google Gemini</button>
               <button type="button" class="chat-provider-tab" data-provider="openai" role="tab" aria-selected="false">OpenAI / Codex</button>
@@ -340,7 +336,6 @@
               <span class="eyebrow" data-i18n="chatAccountsEyebrow">Akun resmi</span>
               <b data-i18n="chatAccountsTitle">Login OAuth lewat CLI</b>
             </div>
-            <p class="settings-note" data-i18n="chatAccountsHint">Login memakai CLI resmi yang terpasang. Forma hanya membaca status akun; token OAuth tidak disalin ke aplikasi.</p>
             <div class="settings-actions">
               <button id="chatAccountsRefresh" class="mini-btn" type="button" data-i18n="chatAccountRefresh">Refresh status</button>
             </div>
@@ -352,7 +347,6 @@
             <button id="chatRefresh" class="mini-btn" type="button" data-i18n="chatRefresh">Reload models</button>
             <a class="mini-btn" href="/chat.html" target="_blank" rel="noopener" data-i18n="chatOpenButton">Open chat</a>
           </div>
-          <p class="settings-note"><i class="dot"></i><span data-i18n="chatNote">Stored on this machine only. The API key is never sent back to the browser.</span></p>
         </div>
       </section>
 
@@ -360,7 +354,6 @@
         <div class="settings-head integrations-head">
           <div>
             <h2 id="integrationsTitle" data-i18n="integrationsTitle">MCP &amp; AI agents</h2>
-            <p data-i18n="integrationsLead">Connect Forma to AI tools installed on this device, or copy the MCP config for any other client.</p>
           </div>
           <div class="settings-head-actions">
             <span id="mcpStatus" class="mcp-status">
@@ -379,7 +372,6 @@
               <div class="mcp-title">
                 <span class="eyebrow" data-i18n="mcpEyebrow">Forma MCP</span>
                 <b>forma-mcp <span id="mcpVersion">—</span></b>
-                <span class="settings-note" data-i18n="mcpLead">Local stdio server with 4 tools: eval, inspect, tx, export.</span>
               </div>
             </div>
 
@@ -397,7 +389,6 @@
 
             <code id="mcpCommand" class="mcp-command">—</code>
             <p id="mcpTestResult" class="settings-note" hidden></p>
-            <p class="settings-note" data-i18n="mcpHint">Local mode runs forma/bin/forma-mcp.mjs with the bundled engine. npx downloads the published forma-3d package.</p>
           </div>
 
           <details class="settings-disclosure agents-block">

@@ -1866,18 +1866,7 @@ function renderChatAccounts() {
     badge.append(badgeDot, document.createTextNode(status.label));
     head.append(title, badge);
 
-    const meta = document.createElement("div");
-    meta.className = "chat-account-meta";
-    if (!account.available) {
-      meta.textContent = account.error || t("chatAccountMissing");
-    } else if (account.id === "antigravity") {
-      meta.textContent = account.note || t("chatAntigravityNote");
-    } else {
-      const bits = [account.command ? `$ ${account.command}` : "", account.method || ""].filter(Boolean);
-      if (account.detail) bits.push(account.detail.split("\n").join(" · "));
-      meta.textContent = bits.join(" · ") || t("chatAccountAvailable");
-    }
-    card.append(head, meta);
+    card.append(head);
 
     const actions = document.createElement("div");
     actions.className = "chat-account-actions";
