@@ -42,7 +42,7 @@ Atau tanpa terminal:
 | `start.cmd` | Menjalankan server di background, menulis PID ke `data/devill-studio.pid`, menunggu `/api/health`, lalu membuka browser. Log ada di `data/server.log` dan `data/server.err.log`. |
 | `stop.cmd` | Menghentikan proses dari PID file (fallback: listener port 4173). |
 
-> Prasyarat: Node.js 18+ (di mesin ini Node 26). `node_modules` sudah terpasang. Source engine Forma biasanya disertakan di folder `forma/`, tetapi aplikasi tetap bisa dibuka tanpa folder itu dan menawarkan **Pasang Forma** di Pengaturan. Sumber pemasangan hanya rilis resmi GitHub `wrong-nebula/forma`, bukan npm. Perintah `tar` harus tersedia (bawaan Windows 10+).
+> Prasyarat: Node.js 18+ (di mesin ini Node 26). `node_modules` sudah terpasang. Runtime engine Forma (lib + WASM) disertakan di folder `forma/`, dan aplikasi tetap bisa dibuka tanpa folder itu karena menawarkan **Pasang Forma** di Pengaturan. Sumber pemasangan hanya rilis resmi GitHub `wrong-nebula/forma`, bukan npm. Perintah `tar` harus tersedia (bawaan Windows 10+).
 
 ## Cara pakai
 
@@ -66,21 +66,21 @@ flange = box(4, 2, 0.4)
   | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (1.4,0.5,0)])
 ```
 
-## Source engine Forma
+## Engine Forma bawaan
 
-Folder `forma/` berisi source resmi **Forma 0.4.6** (commit upstream `48d3a9879a6b3662c47b7647edee0e91d1ef3d6c`) yang ikut disertakan agar engine dan UI bisa dikembangkan bersama:
+Folder `forma/` berisi runtime resmi **Forma 0.4.6** (commit upstream `48d3a9879a6b3662c47b7647edee0e91d1ef3d6c`) yang cukup untuk menjalankan dashboard tanpa build Rust:
 
 ```text
 forma/
-  crates/        Rust workspace (core, lang, wasm, cli, mcp, server, print, cad)
-  lib/           API JavaScript/TypeScript untuk Node, Bun, Deno, dan edge runtime
+  lib/             API JavaScript/TypeScript untuk Node, Bun, Deno, dan edge runtime
   wasm/forma.wasm  Binary WASM yang dipakai dashboard
-  bin/           CLI dan MCP server
-  docs/          Dokumentasi bahasa dan engine
-  LICENSE        GPL-3.0
+  bin/             CLI dan MCP server
+  grammar/         GBNF opsional
+  package.json     Metadata versi
+  LICENSE          GPL-3.0
 ```
 
-Dashboard mengimpor engine langsung dari `forma/lib/index.mjs` (lihat `server.mjs` dan `scripts/build-thumbnails.mjs`). Artinya, perubahan pada source Forma dapat dipakai oleh UI setelah WASM di-build ulang.
+Dashboard mengimpor engine langsung dari `forma/lib/index.mjs` (lihat `server.mjs` dan `scripts/build-thumbnails.mjs`). Source Rust lengkap, test, benchmark, dan dokumentasi pengembangan tidak disertakan agar project tetap ringkas; ambil dari repositori resmi bila ingin membangun ulang WASM.
 
 ### Pasang & perbarui dari GitHub
 
@@ -96,15 +96,7 @@ Fitur **Forma engine** memakai jalur rilis resmi, bukan registry npm:
 
 Pemeriksaan otomatis memakai cache server 10 menit dan hanya memanggil GitHub API tanpa token. Pemeriksaan diperbarui saat tab Forma dibuka, saat jendela kembali aktif setelah 5 menit, dan setiap 15 menit. Jika kuota GitHub API tercapai, kartu menampilkan pesan dan tombol **Periksa pembaruan GitHub** dapat dicoba lagi nanti; tombol **Pasang Forma** tetap tampil saat engine belum terpasang.
 
-Build ulang WASM (butuh Rust + target `wasm32-unknown-unknown`; di Windows gunakan Git Bash/WSL karena script upstream memakai sintaks shell POSIX):
-
-```bash
-cd forma
-rustup target add wasm32-unknown-unknown
-npm run build:wasm
-```
-
-Setelah build selesai, restart server (`stop.cmd` lalu `start.cmd`). Di mesin ini `cargo` belum terpasang, sehingga dashboard memakai binary `forma/wasm/forma.wasm` yang sudah ada.
+Untuk membangun ulang WASM, clone source resmi Forma (tag `v0.4.6`) di luar project dan ikuti instruksi upstream (`npm run build:wasm`, butuh Rust + target `wasm32-unknown-unknown`; di Windows gunakan Git Bash/WSL karena script upstream memakai sintaks shell POSIX). Salin hasil `wasm/forma.wasm` ke `forma/wasm/forma.wasm`, lalu restart server (`stop.cmd` lalu `start.cmd`). Di mesin ini `cargo` belum terpasang, sehingga dashboard memakai binary `forma/wasm/forma.wasm` yang sudah ada.
 
 > Folder `forma/` memiliki lisensi **GPL-3.0-or-later**. Jika project ini dipublikasikan, sertakan juga `forma/LICENSE` dan atribusi ke [wrong-nebula/forma](https://github.com/wrong-nebula/forma).
 
@@ -125,7 +117,7 @@ Forma 0.4.6 tidak menyertakan UI interaktif resmi; permukaan fiturnya adalah CLI
 | Arsip hasil, `modelKey`, versi | **Galeri** |
 | MCP `eval`/`inspect`/`tx`/`export` | **Pengaturan → MCP & agen AI** (registrasi/uji server) |
 
-Batas yang sengaja tidak dibuat sebagai kontrol palsu: ekspor `.blend` (butuh Blender bridge), flag CLI native (`--contact-tolerance`, `--report-disjoint`, `--no-fs`, `--yup`), serta kontrol snapshot `tx`/`syncStatus` (sesi dashboard bersifat per-evaluasi; undo editor dan undo toast tetap tersedia). Source `forma/` tidak diubah oleh aplikasi; hanya fitur **Pasang/Perbarui Forma** yang menggantinya dengan arsip rilis resmi GitHub setelah membuat cadangan.
+Batas yang sengaja tidak dibuat sebagai kontrol palsu: ekspor `.blend` (butuh Blender bridge), flag CLI native (`--contact-tolerance`, `--report-disjoint`, `--no-fs`, `--yup`), serta kontrol snapshot `tx`/`syncStatus` (sesi dashboard bersifat per-evaluasi; undo editor dan undo toast tetap tersedia). Runtime `forma/` tidak diubah oleh aplikasi; hanya fitur **Pasang/Perbarui Forma** yang menggantinya dengan arsip rilis resmi GitHub setelah membuat cadangan.
 
 ## Galeri & Pengaturan
 
@@ -216,7 +208,7 @@ public/output/imports/        Preview PNG hasil impor mesh
 .opencode/agents/             Agen OpenCode terbatas untuk mode Tanya dulu/Kode saja
 data/                         Riwayat chat + config chat + aset mesh (lokal, di-ignore git, ACL user-only)
 scripts/build-thumbnails.mjs  Regenerasi thumbnail contoh
-forma/                        Source engine Forma + WASM (GPL-3.0-or-later)
+forma/                        Runtime engine Forma: lib, WASM, bin MCP, grammar (GPL-3.0-or-later)
 ```
 
 ### API
