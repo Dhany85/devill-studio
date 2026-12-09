@@ -65,6 +65,7 @@
         <button class="gallery-filter active" type="button" data-filter="all" aria-pressed="true" data-i18n="filterAll">Semua</button>
         <button class="gallery-filter" type="button" data-filter="example" aria-pressed="false" data-i18n="filterExample">Contoh</button>
         <button class="gallery-filter" type="button" data-filter="custom" aria-pressed="false" data-i18n="filterCustom">Kustom</button>
+        <button class="gallery-filter" type="button" data-filter="favorites" aria-pressed="false" data-i18n="filterFavorites">Favorit</button>
       </div>
       <label class="gallery-toggle" data-i18n-title="versionsHint" title="Tampilkan setiap versi yang tersimpan">
         <input id="galleryVersions" type="checkbox" />
@@ -112,6 +113,9 @@
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
         </div>
+        <button id="previewFavorite" class="icon-btn favorite" type="button" title="Add to favorites" aria-label="Add to favorites" aria-pressed="false">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.9 1.9 3.8 4.2.6-3 3 .7 4.2L8 11.6l-3.8 1.9.7-4.2-3-3 4.2-.6Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>
+        </button>
         <button id="previewClose" class="mini-btn" type="button" data-i18n="close">Tutup</button>
       </div>
     </div>

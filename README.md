@@ -8,19 +8,19 @@
 
 - **Pilihan bahasa English / Indonesia** di header (default Indonesia). Pilihan disimpan di `localStorage` dan tetap aktif setelah reload.
 - **Galeri model contoh** dalam dialog tersendiri, dibuka lewat tombol **Contoh** di header — dashboard tetap bersih. Enam model teruji (flange, mounting plate, enclosure, bushing, hex nut, assembly) tampil dengan thumbnail render persegi, label/tag/deskripsi dua bahasa, badge **Aktif**, dan CTA **Gunakan model**. Jika editor berisi pekerjaan lain, penggantian dikonfirmasi lebih dulu dan bisa diurungkan lewat toast.
-- **Galeri hasil 3D** dalam dialog di halaman Studio: setiap render sukses diarsipkan otomatis (dedupe SHA1 berdasarkan kode + pengaturan render, maksimal 60 hasil). Halaman Galeri menampilkan versi terbaru per model secara default, dengan pencarian, filter contoh/kustom, sort, pratinjau bernavigasi, unduh GLB/PNG/.forma, hapus per item, dan tombol **Buka di studio** yang memvalidasi source lalu mencadangkan pekerjaan lama.
+- **Galeri hasil 3D** dalam dialog di halaman Studio: setiap render sukses diarsipkan otomatis (dedupe SHA1 berdasarkan kode + pengaturan render, maksimal 60 hasil). Halaman Galeri menampilkan versi terbaru per model secara default, dengan pencarian, filter contoh/kustom/favorit, sort, pratinjau bernavigasi, tombol bintang untuk menandai favorit (tersimpan di `localStorage`), unduh GLB/PNG/.forma, hapus per item, dan tombol **Buka di studio** yang memvalidasi source lalu mencadangkan pekerjaan lama.
 - **Pengaturan** dalam dialog di halaman Studio: scene render terakhir, default view/resolusi, bahasa, dan data lokal.
 - **Pasang & perbarui engine dari GitHub**: tab **Forma** di Pengaturan mendeteksi rilis resmi terbaru dari [wrong-nebula/forma](https://github.com/wrong-nebula/forma), menampilkan versi terpasang vs rilis terbaru, dan menyediakan tombol **Pasang Forma** atau **Perbarui Forma**. Jika folder engine hilang/tidak lengkap, tombol **Pasang Forma** langsung tersedia dan klik tombol menjalankan instalasi otomatis. Pemeriksaan berjalan otomatis saat halaman dibuka dan setiap 15 menit; rilis baru ditandai di tab Forma. Selama proses, UI menampilkan indikator progres bertahap (memeriksa rilis, mengunduh, ekstraksi, verifikasi, cadangan, pemasangan). Sebelum file engine diganti, folder lama dicadangkan ke `data/backups/`, dan studio meminta restart agar WASM baru dimuat.
 - **Integrasi MCP & deteksi agen AI**: status server Forma MCP, uji koneksi, salin config per klien, serta deteksi OpenCode, Claude Code, Claude Desktop, Codex, Antigravity, Cursor, VS Code, Windsurf, Gemini CLI, Qwen Code, Kiro, dan Zed yang terpasang di perangkat.
 - **Chat AI di dalam kartu Devill-Pipe**: header kartu punya switch **Editor | Chat**. Mode Chat menggantikan editor tanpa menutup viewer 3D, memakai **OpenCode** dengan streaming, pemilih provider/model/agen, indikator provider aktif di header Studio, markdown, code block, riwayat lokal, tombol stop, dan penerapan blok `forma` langsung ke studio. Halaman chat penuh tetap tersedia lewat tautan **Chat penuh** dan mendukung OpenCode maupun API langsung OpenAI-compatible.
 - **Izin aksi chat**: **Otomatis** (default) menerapkan dan menjalankan model tanpa konfirmasi; mode **Tanya dulu** menanyakan sebelum menerapkan; mode **Kode saja** menyembunyikan tombol terapkan.
-- **Editor Devill-Pipe** dengan line numbers, autosave, buka/simpan `.forma`, copy, drag-and-drop file, tombol **Lipat** untuk soft-wrap, dan **Referensi cepat** berisi snippet yang bisa diklik.
+- **Editor Devill-Pipe** dengan line numbers, autosave, buka/simpan `.forma`, copy, drag-and-drop file, tombol **Lipat** untuk soft-wrap, pencarian/penggantian dalam skrip (`Ctrl+F` cari, `Ctrl+H` ganti, `Enter`/`Shift+Enter` antar kecocokan, tombol ganti satu/semua), dan **Referensi cepat** berisi snippet yang bisa diklik.
 - **Alat Forma** (tombol **Forma** di header): tab **Diagnosa** (lint, temuan, kontak antar-part, kotak mentah), **Fitur mesh** (silinder/bor, bidang, ketebalan dinding, simetri), **Spesifikasi** (referensi bahasa, topik deform/curves/UV/normals/remesh/scene, GBNF, dialek Forma-Pipe/DSL), dan **Impor** (GLB/OBJ/STL maksimal 16 MB, disimpan sebagai aset `load("nama")`). Pilihan satuan, dialek, dan strict dipakai konsisten oleh Jalankan, diagnosa, fitur, isolasi part, dan ekspor.
 - **Viewer 3D interaktif** (GLB via `<model-viewer>`, di-vendor lokal — tidak butuh CDN) dengan reset kamera, auto-rotate, dan fullscreen.
 - **Layout fit-to-screen** di desktop: pada viewport pendek, editor dan stage mengisi tinggi layar sehingga halaman studio tidak perlu di-scroll.
 - **Scene multi-part**: daftar parts dengan status watertight; klik part di halaman Pengaturan untuk mengisolasi geometrinya di studio.
-- **Render PNG** studio (isometrik/quad/front/top/…, 512–1280 px).
-- **Blueprint SVG** 4-view dengan dimensi dan info mesh.
+- **Render PNG** studio (isometrik/quad/front/top/…, 512–1280 px) dengan zoom 1–4× lewat tombol +/−, roda mouse yang berpusat di kursor, drag untuk pan, dan reset via tombol atau double-click.
+- **Blueprint SVG** 4-view dengan dimensi dan info mesh, plus kontrol zoom/pan yang sama seperti tab Render.
 - **Statistik model**: parts, faces, vertices, volume dengan satuan, watertight, waktu evaluasi, topologi (edges, triangles, genus, non-manifold, boundary, luas permukaan, bounding box). Angka mengikuti locale aktif (ID/EN).
 - **Ekspor** GLB, STEP (AP214), STL, 3MF, OBJ, PNG, dan SVG — untuk seluruh scene atau part terpilih.
 - **Error state** yang menampilkan pesan parser/invariant dari engine.
@@ -129,7 +129,7 @@ Batas yang sengaja tidak dibuat sebagai kontrol palsu: ekspor `.blend` (butuh Bl
 ## Galeri & Pengaturan
 
 - Setiap render sukses otomatis diarsipkan ke `public/output/gallery/` (GLB, PNG, source `.forma`, dan `index.json`). Hasil dengan kode dan pengaturan render (view/resolusi/scene) identik tidak diduplikasi (SHA1), dan arsip dibatasi 60 entri terbaru. Source disimpan agar **Buka di studio** bisa memvalidasi ulang sebelum menerapkan model. Penulisan `index.json` memakai file sementara lalu rename agar tidak korup saat dua render berdekatan.
-- Halaman **Galeri** mengelompokkan hasil berdasarkan hash kode model. Secara default hanya versi terbaru yang tampil; centang **Semua versi** untuk melihat seluruh arsip. Toolbar menyediakan pencarian nama/part, filter **Contoh/Kustom**, sort terbaru/terlama/nama, dan ringkasan jumlah. Kartu menampilkan render persegi tanpa label view yang terbakar, volume dengan satuan, status kedap air, serta aksi buka/unduh/hapus; dialog pratinjau mendukung navigasi sebelumnya/berikutnya dengan tombol panah.
+- Halaman **Galeri** mengelompokkan hasil berdasarkan hash kode model. Secara default hanya versi terbaru yang tampil; centang **Semua versi** untuk melihat seluruh arsip. Toolbar menyediakan pencarian nama/part, filter **Contoh/Kustom/Favorit**, sort terbaru/terlama/nama, dan ringkasan jumlah. Kartu menampilkan render persegi tanpa label view yang terbakar, volume dengan satuan, status kedap air, serta aksi favorit/buka/unduh/hapus; dialog pratinjau mendukung navigasi sebelumnya/berikutnya dengan tombol panah dan tombol favorit. Favorit disimpan per hash model di `localStorage` (`devill-studio-gallery-favorites-v1`), bertahan setelah reload, dan filter **Favorit** menampilkan empty state khusus bila belum ada yang ditandai.
 - **Buka di studio** mengambil source lewat API, memvalidasinya dengan engine, lalu meminta konfirmasi jika editor berisi skrip lain. Pekerjaan lama dicadangkan ke `devill-studio-backup-v1` dan bisa dipulihkan lewat **Urungkan** pada toast. Di mode embed, Galeri mengirim `devill-open-gallery-item` ke Studio agar konfirmasi dan penerapan ditangani halaman induk.
 - Halaman **Pengaturan** menyimpan default view/resolusi, menampilkan scene render terakhir beserta daftar part, dan menyediakan pengelolaan data lokal. Tab ringkas **Umum**, **Chat**, **MCP**, **Forma**, dan **Data** berada di bar header dialog, sejajar dengan judul, agar tidak perlu di-scroll pada tampilan desktop. Dialog menyesuaikan tingginya dengan konten tab aktif (dibatasi tinggi viewport), kartu **Umum** dan **Data** dibuat sejajar, dan tab **Data** memisahkan informasi galeri dari data browser. Tab **Chat** mencakup pilihan backend OpenCode atau API langsung OpenAI-compatible beserta field Base URL, model, kunci API, dan prompt sistem tambahan. Tab **Forma** memiliki halaman penuh sendiri untuk memeriksa, memasang, dan memperbarui engine dari rilis resmi GitHub, lengkap dengan versi terpasang, rilis terbaru, panel sumber rilis, status pemeriksaan, serta tombol aksi yang hanya muncul saat benar-benar diperlukan. Tata letak dua kolom di dalam tab menjaga informasi tetap lega dan tidak berdesakan dengan kartu galeri/data.
 - Klik part pada kartu **Scene saat ini** untuk membuka studio dan mengisolasi part tersebut.
@@ -277,6 +277,14 @@ Jalankan test:
 ```powershell
 npm test
 ```
+
+Periksa sintaks seluruh modul server dan browser:
+
+```powershell
+npm run check
+```
+
+Workflow CI (`.github/workflows/ci.yml`) menjalankan `npm run check` dan `npm test` pada Node 20 dan 22.
 
 Thumbnail galeri dapat dibuat ulang dengan:
 

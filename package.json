@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test test",
-    "check": "node --check server.mjs && node --check chat.mjs && node --check integrations.mjs && node --check forma-updater.mjs && node --check public/app.js && node --check public/chat.js && node --check public/studio-chat.js && node --check public/settings.js && node --check public/gallery.js && node --check public/storage.js && node --check public/links.js && node --check public/embed.js",
+    "check": "node --check server.mjs && node --check chat.mjs && node --check integrations.mjs && node --check forma-updater.mjs && node --check public/app.js && node --check public/chat-core.js && node --check public/chat.js && node --check public/studio-chat.js && node --check public/settings.js && node --check public/gallery.js && node --check public/storage.js && node --check public/links.js && node --check public/embed.js",
     "thumbs": "node scripts/build-thumbnails.mjs"
   },
   "keywords": [

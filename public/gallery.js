@@ -24,6 +24,7 @@ const els = {
   previewCount: $("previewCount"),
   previewPrev: $("previewPrev"),
   previewNext: $("previewNext"),
+  previewFavorite: $("previewFavorite"),
   previewOpen: $("previewOpen"),
   previewDownload: $("previewDownload"),
   previewDownloadPng: $("previewDownloadPng"),
@@ -48,6 +49,7 @@ const STORAGE_EXAMPLE = "devill-studio-example-v1";
 const STORAGE_LAST_GOOD = "devill-studio-last-good-v1";
 const STORAGE_BACKUP = "devill-studio-backup-v1";
 const STORAGE_HANDOFF = "devill-studio-gallery-open-v1";
+const STORAGE_FAVORITES = "devill-studio-gallery-favorites-v1";
 const GENERIC_LABELS = new Set([
   "script kustom",
   "skrip kustom",
@@ -55,6 +57,8 @@ const GENERIC_LABELS = new Set([
   "kustom",
   "custom",
 ]);
+const STAR_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.9 1.9 3.8 4.2.6-3 3 .7 4.2L8 11.6l-3.8 1.9.7-4.2-3-3 4.2-.6Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>';
 
 const TRANSLATIONS = {
   en: {
@@ -110,6 +114,13 @@ const TRANSLATIONS = {
     filterAll: "All",
     filterExample: "Examples",
     filterCustom: "Custom",
+    filterFavorites: "Favorites",
+    favoriteAdd: "Add to favorites",
+    favoriteRemove: "Remove from favorites",
+    favoriteAdded: "Added to favorites",
+    favoriteRemoved: "Removed from favorites",
+    noFavoritesTitle: "No favorites yet",
+    noFavoritesHint: "Star a saved result to keep it close.",
     allVersions: "All versions",
     versionsHint: "Show every saved version instead of only the latest",
     sortLabel: "Sort",
@@ -198,6 +209,13 @@ const TRANSLATIONS = {
     filterAll: "Semua",
     filterExample: "Contoh",
     filterCustom: "Kustom",
+    filterFavorites: "Favorit",
+    favoriteAdd: "Tambahkan ke favorit",
+    favoriteRemove: "Hapus dari favorit",
+    favoriteAdded: "Ditambahkan ke favorit",
+    favoriteRemoved: "Dihapus dari favorit",
+    noFavoritesTitle: "Belum ada favorit",
+    noFavoritesHint: "Beri bintang pada hasil tersimpan agar mudah ditemukan.",
     allVersions: "Semua versi",
     versionsHint: "Tampilkan setiap versi yang tersimpan, bukan hanya yang terbaru",
     sortLabel: "Urutkan",
@@ -246,6 +264,7 @@ const state = {
   error: "",
   query: "",
   filter: "all",
+  favorites: new Set(),
   sort: "newest",
   versions: false,
   pendingDelete: null,
@@ -285,6 +304,56 @@ function saveLanguage() {
   } catch {
     // Ignore storage failures.
   }
+}
+
+function loadFavorites() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(STORAGE_FAVORITES) || "[]");
+    state.favorites = new Set(
+      Array.isArray(stored) ? stored.filter((key) => typeof key === "string" && key) : [],
+    );
+  } catch {
+    state.favorites = new Set();
+  }
+}
+
+function saveFavorites() {
+  try {
+    localStorage.setItem(STORAGE_FAVORITES, JSON.stringify([...state.favorites]));
+  } catch {
+    // Favorites are a convenience; the gallery still works without storage.
+  }
+}
+
+function isFavorite(item) {
+  return state.favorites.has(itemModelKey(item));
+}
+
+function syncFavoriteButtons() {
+  for (const button of document.querySelectorAll("[data-favorite]")) {
+    const active = state.favorites.has(button.dataset.favorite);
+    button.setAttribute("aria-pressed", String(active));
+    const label = t(active ? "favoriteRemove" : "favoriteAdd");
+    button.title = label;
+    button.setAttribute("aria-label", `${label}: ${button.dataset.favoriteName || ""}`);
+  }
+}
+
+function toggleFavorite(item, { source = "card" } = {}) {
+  const key = itemModelKey(item);
+  const next = !state.favorites.has(key);
+  if (next) state.favorites.add(key);
+  else state.favorites.delete(key);
+  saveFavorites();
+  syncFavoriteButtons();
+  if (els.previewDialog.open) renderPreview();
+  if (state.filter === "favorites") {
+    render();
+    if (source === "card") {
+      document.querySelector('.gallery-filter[data-filter="favorites"]')?.focus();
+    }
+  }
+  showToast(t(next ? "favoriteAdded" : "favoriteRemoved"), next ? "ok" : "info", 2000);
 }
 
 function applyLanguage(lang, { persist = false } = {}) {
@@ -407,6 +476,7 @@ function filteredItems() {
   return state.items.filter((item) => {
     if (state.filter === "example" && !item.example) return false;
     if (state.filter === "custom" && item.example) return false;
+    if (state.filter === "favorites" && !isFavorite(item)) return false;
     if (!query) return true;
     const haystack = [
       itemName(item),
@@ -574,6 +644,18 @@ function makeCard(group) {
   open.setAttribute("aria-label", `${t("openInStudio")}: ${name}`);
   open.addEventListener("click", () => openInStudio(item, open));
 
+  const favorite = document.createElement("button");
+  favorite.type = "button";
+  favorite.className = "icon-btn favorite";
+  favorite.dataset.favorite = itemModelKey(item);
+  favorite.dataset.favoriteName = name;
+  favorite.setAttribute("aria-pressed", String(isFavorite(item)));
+  const favoriteLabel = t(isFavorite(item) ? "favoriteRemove" : "favoriteAdd");
+  favorite.title = favoriteLabel;
+  favorite.setAttribute("aria-label", `${favoriteLabel}: ${name}`);
+  favorite.innerHTML = STAR_ICON;
+  favorite.addEventListener("click", () => toggleFavorite(item));
+
   const download = document.createElement("a");
   download.className = "icon-btn";
   download.href = item.glb;
@@ -592,7 +674,7 @@ function makeCard(group) {
     '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5M6.8 7v3.8M9.2 7v3.8" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   remove.addEventListener("click", () => askDelete(item));
 
-  actions.append(open, download, remove);
+  actions.append(open, favorite, download, remove);
   info.append(titleRow, meta, stats, actions);
   card.append(media, info);
   return card;
@@ -676,8 +758,20 @@ function render() {
   els.galleryGrid.hidden = empty;
   if (empty) {
     state.emptyMode = archiveEmpty ? "archive" : "filtered";
-    els.galleryEmptyTitle.textContent = t(archiveEmpty ? "galleryEmptyTitle" : "noMatchesTitle");
-    els.galleryEmptyHint.textContent = t(archiveEmpty ? "galleryEmptyHint" : "noMatchesHint");
+    const noFavorites =
+      !archiveEmpty && state.filter === "favorites" && !state.query.trim();
+    const titleKey = archiveEmpty
+      ? "galleryEmptyTitle"
+      : noFavorites
+        ? "noFavoritesTitle"
+        : "noMatchesTitle";
+    const hintKey = archiveEmpty
+      ? "galleryEmptyHint"
+      : noFavorites
+        ? "noFavoritesHint"
+        : "noMatchesHint";
+    els.galleryEmptyTitle.textContent = t(titleKey);
+    els.galleryEmptyHint.textContent = t(hintKey);
     els.galleryEmptyAction.textContent = t(archiveEmpty ? "openStudio" : "resetFilters");
   }
   updateSummary();
@@ -719,6 +813,12 @@ function renderPreview() {
   els.previewCount.textContent = `${state.previewIndex + 1} / ${state.previewList.length}`;
   els.previewPrev.disabled = state.previewIndex <= 0;
   els.previewNext.disabled = state.previewIndex >= state.previewList.length - 1;
+
+  const favorite = isFavorite(item);
+  const favoriteLabel = t(favorite ? "favoriteRemove" : "favoriteAdd");
+  els.previewFavorite.setAttribute("aria-pressed", String(favorite));
+  els.previewFavorite.title = favoriteLabel;
+  els.previewFavorite.setAttribute("aria-label", `${favoriteLabel}: ${name}`);
 
   els.previewFacts.innerHTML = "";
   const facts = [
@@ -1037,6 +1137,10 @@ function bindEvents() {
     const item = previewItem();
     if (item) openInStudio(item, els.previewOpen);
   });
+  els.previewFavorite.addEventListener("click", () => {
+    const item = previewItem();
+    if (item) toggleFavorite(item, { source: "preview" });
+  });
   els.previewDelete.addEventListener("click", () => {
     const item = previewItem();
     if (item) askDelete(item);
@@ -1097,6 +1201,7 @@ function bindEvents() {
 }
 
 loadPrefs();
+loadFavorites();
 applyLanguage(state.lang);
 bindEvents();
 load();

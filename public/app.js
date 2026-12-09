@@ -33,6 +33,11 @@ const els = {
   empty: $("empty"),
   stage: $("stage"),
   stageTools: $("stageTools"),
+  zoomTools: $("zoomTools"),
+  zoomOut: $("zoomOut"),
+  zoomReset: $("zoomReset"),
+  zoomIn: $("zoomIn"),
+  zoomLevel: $("zoomLevel"),
   viewer: $("viewer"),
   render: $("render"),
   blueprint: $("blueprint"),
@@ -66,6 +71,16 @@ const els = {
   copyBtn: $("copyBtn"),
   newBtn: $("newBtn"),
   wrapBtn: $("wrapBtn"),
+  findBtn: $("findBtn"),
+  findBar: $("findBar"),
+  findInput: $("findInput"),
+  findCount: $("findCount"),
+  findPrev: $("findPrev"),
+  findNext: $("findNext"),
+  replaceInput: $("replaceInput"),
+  replaceOne: $("replaceOne"),
+  replaceAll: $("replaceAll"),
+  findClose: $("findClose"),
   fileInput: $("fileInput"),
   dropZone: $("dropZone"),
   dropHint: $("dropHint"),
@@ -188,6 +203,18 @@ const TRANSLATIONS = {
     newTitle: "Start a new script",
     wrap: "Wrap",
     wrapTitle: "Soft-wrap long lines (line numbers hidden)",
+    findOpen: "Find in script",
+    findPlaceholder: "Find in script…",
+    findLabel: "Find in script",
+    findPrev: "Previous match",
+    findNext: "Next match",
+    findClose: "Close find",
+    replacePlaceholder: "Replace with…",
+    replaceLabel: "Replace with",
+    replaceOne: "Replace",
+    replaceAll: "Replace all",
+    findNoResults: "No matches",
+    findReplaced: "{count} replaced",
     quickRef: "Quick reference",
     quickRefHint: "Click to insert",
     dropHint: "Drop the .forma file to open it",
@@ -235,6 +262,9 @@ const TRANSLATIONS = {
     stopAutoRotate: "Stop auto-rotate",
     fullscreen: "Fullscreen",
     exitFullscreen: "Exit fullscreen",
+    zoomIn: "Zoom in",
+    zoomOut: "Zoom out",
+    zoomReset: "Reset zoom",
     statsAria: "Model statistics",
     statParts: "Parts",
     statFaces: "Faces",
@@ -478,6 +508,18 @@ const TRANSLATIONS = {
     newTitle: "Mulai script baru",
     wrap: "Lipat",
     wrapTitle: "Lipat baris panjang (nomor baris disembunyikan)",
+    findOpen: "Cari di script",
+    findPlaceholder: "Cari di script…",
+    findLabel: "Cari di script",
+    findPrev: "Kecocokan sebelumnya",
+    findNext: "Kecocokan berikutnya",
+    findClose: "Tutup pencarian",
+    replacePlaceholder: "Ganti dengan…",
+    replaceLabel: "Ganti dengan",
+    replaceOne: "Ganti",
+    replaceAll: "Ganti semua",
+    findNoResults: "Tidak ada kecocokan",
+    findReplaced: "{count} diganti",
     quickRef: "Referensi cepat",
     quickRefHint: "Klik untuk menyisipkan",
     dropHint: "Lepaskan file .forma untuk membukanya",
@@ -525,6 +567,9 @@ const TRANSLATIONS = {
     stopAutoRotate: "Hentikan putar otomatis",
     fullscreen: "Layar penuh",
     exitFullscreen: "Keluar layar penuh",
+    zoomIn: "Perbesar",
+    zoomOut: "Perkecil",
+    zoomReset: "Atur ulang zoom",
     statsAria: "Statistik model",
     statParts: "Part",
     statFaces: "Sisi",
@@ -730,6 +775,8 @@ const state = {
   pendingPart: null,
   lineCount: 1,
   wrap: false,
+  findMatches: [],
+  findIndex: 0,
   lang: "id",
   status: { kind: "pending", key: "connecting" },
   saveKey: "saved",
@@ -805,6 +852,7 @@ function applyLanguage(lang, { persist = false } = {}) {
   setSaveState(state.saveKey || "saved");
   syncAutoRotateButton();
   syncFullscreenButton();
+  updateZoomUi();
 
   if (state.examples.length) renderExamples();
   highlightExample();
@@ -1370,6 +1418,7 @@ function detectActiveExample() {
 function handleEditorInput() {
   updateEditorMeta();
   detectActiveExample();
+  refreshFind();
   persist();
   setSaveState("saved");
 }
@@ -1379,6 +1428,128 @@ function insertTab() {
   const end = els.code.selectionEnd;
   els.code.setRangeText("  ", start, end, "end");
   handleEditorInput();
+}
+
+/* ---------- Find & replace ---------- */
+
+function collectFindMatches() {
+  const query = els.findInput.value;
+  const text = els.code.value;
+  state.findMatches = [];
+  if (query) {
+    const haystack = text.toLowerCase();
+    const needle = query.toLowerCase();
+    let index = 0;
+    while ((index = haystack.indexOf(needle, index)) !== -1) {
+      state.findMatches.push(index);
+      index += Math.max(1, needle.length);
+    }
+  }
+  if (state.findIndex >= state.findMatches.length) state.findIndex = 0;
+  return state.findMatches;
+}
+
+function updateFindUi() {
+  const total = state.findMatches.length;
+  els.findCount.textContent = !els.findInput.value
+    ? ""
+    : total
+      ? `${state.findIndex + 1}/${total}`
+      : t("findNoResults");
+  for (const button of [els.findPrev, els.findNext, els.replaceOne, els.replaceAll]) {
+    button.disabled = total === 0;
+  }
+}
+
+function selectFindMatch() {
+  const query = els.findInput.value;
+  const start = state.findMatches[state.findIndex];
+  if (!query || start == null) return;
+  els.code.setSelectionRange(start, start + query.length);
+  const line = els.code.value.slice(0, start).split("\n").length;
+  const lineHeight = Number.parseFloat(getComputedStyle(els.code).lineHeight) || 21;
+  const target = (line - 1) * lineHeight;
+  if (target < els.code.scrollTop) {
+    els.code.scrollTop = Math.max(0, target - 8);
+  } else if (target > els.code.scrollTop + els.code.clientHeight - lineHeight * 2) {
+    els.code.scrollTop = target - els.code.clientHeight / 2;
+  }
+}
+
+function refreshFind() {
+  if (els.findBar.hidden) return;
+  collectFindMatches();
+  updateFindUi();
+}
+
+function stepFind(delta) {
+  collectFindMatches();
+  if (!state.findMatches.length) {
+    updateFindUi();
+    return;
+  }
+  state.findIndex = (state.findIndex + delta + state.findMatches.length) % state.findMatches.length;
+  updateFindUi();
+  selectFindMatch();
+}
+
+function openFind({ replace = false } = {}) {
+  const target = replace ? els.replaceInput : els.findInput;
+  if (!els.findBar.hidden) {
+    target.focus();
+    target.select();
+    return;
+  }
+  els.findBar.hidden = false;
+  els.findBtn.setAttribute("aria-expanded", "true");
+  const selected = els.code.value.slice(els.code.selectionStart, els.code.selectionEnd);
+  if (selected && selected.length <= 120 && !selected.includes("\n")) {
+    els.findInput.value = selected;
+  }
+  state.findIndex = 0;
+  collectFindMatches();
+  updateFindUi();
+  target.focus();
+  target.select();
+}
+
+function closeFind({ focus = true } = {}) {
+  if (els.findBar.hidden) return;
+  els.findBar.hidden = true;
+  els.findBtn.setAttribute("aria-expanded", "false");
+  if (focus) els.code.focus();
+}
+
+function replaceFindMatch() {
+  collectFindMatches();
+  if (!state.findMatches.length) return;
+  const query = els.findInput.value;
+  const start = state.findMatches[state.findIndex];
+  els.code.setRangeText(els.replaceInput.value, start, start + query.length, "end");
+  handleEditorInput();
+  collectFindMatches();
+  const nextFrom = start + els.replaceInput.value.length;
+  const nextIndex = state.findMatches.findIndex((position) => position >= nextFrom);
+  state.findIndex = nextIndex === -1 ? 0 : nextIndex;
+  updateFindUi();
+  selectFindMatch();
+  els.findInput.focus();
+}
+
+function replaceAllFind() {
+  const query = els.findInput.value;
+  if (!query) return;
+  const count = collectFindMatches().length;
+  if (!count) return;
+  const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+  els.code.value = els.code.value.replace(pattern, () => els.replaceInput.value);
+  handleEditorInput();
+  collectFindMatches();
+  state.findIndex = 0;
+  updateFindUi();
+  selectFindMatch();
+  els.findInput.focus();
+  showToast(t("findReplaced", { count: numberFormat.format(count) }));
 }
 
 function saveScript() {
@@ -1798,6 +1969,10 @@ function setTab(name) {
   els.stageTools.hidden = !showStageChrome;
   els.stageMeta.hidden = !showStageChrome;
   els.stageAxis.hidden = !showStageChrome;
+
+  const showZoom = hasModel && (name === "render" || name === "blueprint");
+  els.zoomTools.hidden = !showZoom;
+  if (showZoom) resetImageZoom();
 }
 
 function setEmpty(isEmpty) {
@@ -1807,9 +1982,118 @@ function setEmpty(isEmpty) {
     els.render.hidden = true;
     els.blueprint.hidden = true;
     els.stageTools.hidden = true;
+    els.zoomTools.hidden = true;
     els.stageMeta.hidden = true;
     els.stageAxis.hidden = true;
   }
+}
+
+/* ---------- Render / blueprint zoom ---------- */
+
+const imageZoom = { scale: 1, x: 0, y: 0 };
+let imageDrag = null;
+
+function activeImage() {
+  if (!state.files) return null;
+  if (state.activeTab === "render") return els.render;
+  if (state.activeTab === "blueprint") return els.blueprint;
+  return null;
+}
+
+function clampImagePan() {
+  const maxX = ((els.stage.clientWidth || 0) * (imageZoom.scale - 1)) / 2;
+  const maxY = ((els.stage.clientHeight || 0) * (imageZoom.scale - 1)) / 2;
+  imageZoom.x = Math.min(maxX, Math.max(-maxX, imageZoom.x));
+  imageZoom.y = Math.min(maxY, Math.max(-maxY, imageZoom.y));
+}
+
+function updateZoomUi() {
+  const percent = Math.round(imageZoom.scale * 100);
+  els.zoomLevel.textContent = `${percent}%`;
+  els.zoomOut.disabled = imageZoom.scale <= 1;
+  els.zoomIn.disabled = imageZoom.scale >= 4;
+  els.zoomReset.setAttribute("aria-label", `${t("zoomReset")} (${percent}%)`);
+}
+
+function applyImageZoom() {
+  const image = activeImage();
+  if (image) {
+    const transformed = imageZoom.scale > 1 || imageZoom.x || imageZoom.y;
+    image.style.transform = transformed
+      ? `translate(${imageZoom.x}px, ${imageZoom.y}px) scale(${imageZoom.scale})`
+      : "";
+    image.classList.toggle("is-zoomed", imageZoom.scale > 1);
+  }
+  updateZoomUi();
+}
+
+function resetImageZoom() {
+  imageZoom.scale = 1;
+  imageZoom.x = 0;
+  imageZoom.y = 0;
+  imageDrag = null;
+  for (const image of [els.render, els.blueprint]) {
+    image.style.transform = "";
+    image.classList.remove("is-zoomed", "is-panning");
+  }
+  updateZoomUi();
+}
+
+function zoomImage(delta, focal = null) {
+  if (!activeImage()) return;
+  const previous = imageZoom.scale;
+  const next = Math.min(4, Math.max(1, previous + delta));
+  if (next === previous) return;
+  if (focal) {
+    const rect = els.stage.getBoundingClientRect();
+    const centerX = focal.x - rect.left - rect.width / 2;
+    const centerY = focal.y - rect.top - rect.height / 2;
+    const ratio = next / previous;
+    imageZoom.x = centerX - (centerX - imageZoom.x) * ratio;
+    imageZoom.y = centerY - (centerY - imageZoom.y) * ratio;
+  }
+  imageZoom.scale = next;
+  clampImagePan();
+  applyImageZoom();
+}
+
+function handleImageWheel(event) {
+  if (!activeImage()) return;
+  event.preventDefault();
+  zoomImage(event.deltaY < 0 ? 0.25 : -0.25, { x: event.clientX, y: event.clientY });
+}
+
+function startImagePan(event) {
+  const image = event.currentTarget;
+  if (image !== activeImage() || imageZoom.scale <= 1 || event.button !== 0) return;
+  imageDrag = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    panX: imageZoom.x,
+    panY: imageZoom.y,
+  };
+  image.classList.add("is-panning");
+  try {
+    image.setPointerCapture?.(event.pointerId);
+  } catch {
+    // Synthetic or already-released pointers cannot be captured.
+  }
+  event.preventDefault();
+}
+
+function moveImagePan(event) {
+  if (!imageDrag || event.pointerId !== imageDrag.id) return;
+  imageZoom.x = imageDrag.panX + (event.clientX - imageDrag.x);
+  imageZoom.y = imageDrag.panY + (event.clientY - imageDrag.y);
+  clampImagePan();
+  applyImageZoom();
+}
+
+function endImagePan(event) {
+  if (!imageDrag || (event && event.pointerId !== imageDrag.id)) return;
+  imageDrag = null;
+  for (const image of [els.render, els.blueprint]) image.classList.remove("is-panning");
 }
 
 /* ---------- Export ---------- */
@@ -2767,6 +3051,38 @@ function bindEvents() {
   }
 
   els.wrapBtn.addEventListener("click", () => applyWrap(!state.wrap, { persist: true }));
+  els.findBtn.addEventListener("click", () => {
+    if (els.findBar.hidden) openFind();
+    else closeFind();
+  });
+  els.findClose.addEventListener("click", () => closeFind());
+  els.findPrev.addEventListener("click", () => stepFind(-1));
+  els.findNext.addEventListener("click", () => stepFind(1));
+  els.replaceOne.addEventListener("click", replaceFindMatch);
+  els.replaceAll.addEventListener("click", replaceAllFind);
+  els.findInput.addEventListener("input", () => {
+    state.findIndex = 0;
+    collectFindMatches();
+    updateFindUi();
+  });
+  els.findInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      stepFind(event.shiftKey ? -1 : 1);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeFind();
+    }
+  });
+  els.replaceInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      replaceFindMatch();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      closeFind();
+    }
+  });
   els.editorRef.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-snippet]");
     if (button) insertSnippet(button.dataset.snippet);
@@ -2789,6 +3105,21 @@ function bindEvents() {
       return;
     }
     const modifier = event.ctrlKey || event.metaKey;
+    if (modifier && event.key.toLowerCase() === "f") {
+      event.preventDefault();
+      openFind();
+      return;
+    }
+    if (modifier && event.key.toLowerCase() === "h") {
+      event.preventDefault();
+      openFind({ replace: true });
+      return;
+    }
+    if (event.key === "Escape" && !els.findBar.hidden) {
+      event.preventDefault();
+      closeFind();
+      return;
+    }
     if (modifier && event.key === "Enter") {
       event.preventDefault();
       run();
@@ -3039,6 +3370,21 @@ function bindEvents() {
   els.resetView.addEventListener("click", resetView);
   els.autoRotate.addEventListener("click", toggleAutoRotate);
   els.fullscreen.addEventListener("click", toggleFullscreen);
+
+  els.zoomOut.addEventListener("click", () => zoomImage(-0.25));
+  els.zoomIn.addEventListener("click", () => zoomImage(0.25));
+  els.zoomReset.addEventListener("click", resetImageZoom);
+  els.stage.addEventListener("wheel", handleImageWheel, { passive: false });
+  for (const image of [els.render, els.blueprint]) {
+    image.addEventListener("pointerdown", startImagePan);
+    image.addEventListener("pointermove", moveImagePan);
+    image.addEventListener("pointerup", endImagePan);
+    image.addEventListener("pointercancel", endImagePan);
+    image.addEventListener("dblclick", () => {
+      if (activeImage() === image) resetImageZoom();
+    });
+  }
+
   document.addEventListener("fullscreenchange", syncFullscreenButton);
   window.addEventListener("resize", applySettingsEmbedHeight);
   els.viewer.addEventListener("load", () => {

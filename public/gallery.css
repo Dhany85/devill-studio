@@ -349,6 +349,15 @@
 }
 .gallery-actions .icon-btn.danger { color: var(--danger); }
 .gallery-actions .icon-btn.danger:hover { border-color: rgba(255, 122, 122, 0.4); background: var(--danger-soft); }
+.gallery-actions .icon-btn.favorite[aria-pressed="true"],
+.preview-head-actions .icon-btn.favorite[aria-pressed="true"] {
+  color: #f6c453;
+  border-color: rgba(246, 196, 83, 0.38);
+  background: rgba(246, 196, 83, 0.12);
+}
+.gallery-actions .icon-btn.favorite[aria-pressed="true"] svg,
+.preview-head-actions .icon-btn.favorite[aria-pressed="true"] svg { fill: currentColor; }
+.preview-head-actions .icon-btn.favorite { width: 34px; height: 34px; }
 
 /* ---------- Primary actions ---------- */
 

@@ -177,9 +177,12 @@ test("pages and scripts use the Devill Studio brand", async () => {
     const html = await readFile(join(ROOT, "public", page), "utf8");
     assert.match(html, /<title>Devill Studio/);
     assert.doesNotMatch(html, /Forma Studio/);
-    assert.match(html, /<script defer src="\/storage\.js"><\/script>\s*<script defer src="\/(?:app|chat|settings|gallery)\.js"><\/script>/);
+    assert.match(
+      html,
+      /<script defer src="\/storage\.js"><\/script>\s*(?:<script defer src="\/chat-core\.js"><\/script>\s*)?<script defer src="\/(?:app|chat|settings|gallery)\.js"><\/script>/,
+    );
   }
-  for (const script of ["app.js", "chat.js", "studio-chat.js", "settings.js", "gallery.js"]) {
+  for (const script of ["app.js", "chat-core.js", "chat.js", "studio-chat.js", "settings.js", "gallery.js"]) {
     const text = await readFile(join(ROOT, "public", script), "utf8");
     assert.doesNotMatch(text, /Forma Studio/);
     assert.doesNotMatch(text, /"forma-studio-(?:code|example|prefs|focus-part|mcp|chat-active|apply)-v1"/);
@@ -436,3 +439,97 @@ test("studio exposes Forma diagnostics, features, spec topics, and mesh import",
   assert.match(server, /session\.insertAsset\(asset\.name, asset\.bytes\)/);
 });
 
+
+test("render and blueprint tabs expose keyboard-accessible zoom controls", async () => {
+  const html = await readFile(join(ROOT, "public", "index.html"), "utf8");
+  for (const id of ["zoomTools", "zoomOut", "zoomReset", "zoomIn", "zoomLevel"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /id="zoomReset"[^>]*aria-label="Reset zoom"/);
+  assert.match(html, /id="zoomLevel"[^>]*aria-live="polite"/);
+
+  const app = await readFile(join(ROOT, "public", "app.js"), "utf8");
+  for (const marker of [
+    "function activeImage()",
+    "function resetImageZoom()",
+    "function zoomImage(delta, focal = null)",
+    "function handleImageWheel(event)",
+    "function startImagePan(event)",
+    "els.zoomIn.addEventListener",
+    "els.stage.addEventListener(\"wheel\", handleImageWheel, { passive: false })",
+  ]) {
+    assert.ok(app.includes(marker), `app.js should contain ${marker}`);
+  }
+  for (const [key, en, id] of [
+    ["zoomIn", "Zoom in", "Perbesar"],
+    ["zoomOut", "Zoom out", "Perkecil"],
+    ["zoomReset", "Reset zoom", "Atur ulang zoom"],
+  ]) {
+    assert.ok(app.includes(`${key}: "${en}"`), `${key} should have an English label`);
+    assert.ok(app.includes(`${key}: "${id}"`), `${key} should have an Indonesian label`);
+  }
+
+  const css = await readFile(join(ROOT, "public", "style.css"), "utf8");
+  assert.match(css, /#render\.is-zoomed,\s*#blueprint\.is-zoomed \{/);
+  assert.match(css, /\.zoom-tools \.zoom-level \{/);
+});
+
+test("gallery favorites persist locally and filter the archive", async () => {
+  const html = await readFile(join(ROOT, "public", "gallery.html"), "utf8");
+  assert.match(html, /data-filter="favorites"/);
+  assert.match(html, /id="previewFavorite"[^>]*aria-pressed="false"/);
+
+  const script = await readFile(join(ROOT, "public", "gallery.js"), "utf8");
+  for (const marker of [
+    'const STORAGE_FAVORITES = "devill-studio-gallery-favorites-v1"',
+    "function loadFavorites()",
+    "function saveFavorites()",
+    "function isFavorite(item)",
+    "function toggleFavorite(item, { source = \"card\" } = {})",
+    'state.filter === "favorites" && !isFavorite(item)',
+    "loadFavorites();",
+  ]) {
+    assert.ok(script.includes(marker), `gallery.js should contain ${marker}`);
+  }
+  assert.match(script, /favoriteAdded/);
+  assert.match(script, /favoriteRemoved/);
+
+  const css = await readFile(join(ROOT, "public", "gallery.css"), "utf8");
+  assert.match(css, /\.gallery-actions \.icon-btn\.favorite\[aria-pressed="true"\]/);
+  assert.match(css, /\.preview-head-actions \.icon-btn\.favorite\[aria-pressed="true"\]/);
+});
+
+test("the editor exposes find and replace with keyboard shortcuts", async () => {
+  const html = await readFile(join(ROOT, "public", "index.html"), "utf8");
+  for (const id of ["findBtn", "findBar", "findInput", "findCount", "findPrev", "findNext", "replaceInput", "replaceOne", "replaceAll", "findClose"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  assert.match(html, /id="findBar"[^>]*role="search"/);
+  assert.match(html, /id="findInput"[^>]*aria-label="Find in script"/);
+
+  const app = await readFile(join(ROOT, "public", "app.js"), "utf8");
+  for (const marker of [
+    "function collectFindMatches()",
+    "function stepFind(delta)",
+    "function openFind({ replace = false } = {})",
+    "function replaceFindMatch()",
+    "function replaceAllFind()",
+    "refreshFind();",
+    'event.key.toLowerCase() === "f"',
+    'event.key.toLowerCase() === "h"',
+  ]) {
+    assert.ok(app.includes(marker), `app.js should contain ${marker}`);
+  }
+  for (const [key, en, id] of [
+    ["findOpen", "Find in script", "Cari di script"],
+    ["replaceOne", "Replace", "Ganti"],
+    ["findNoResults", "No matches", "Tidak ada kecocokan"],
+  ]) {
+    assert.ok(app.includes(`${key}: "${en}"`), `${key} should have an English label`);
+    assert.ok(app.includes(`${key}: "${id}"`), `${key} should have an Indonesian label`);
+  }
+
+  const css = await readFile(join(ROOT, "public", "style.css"), "utf8");
+  assert.match(css, /\.find-bar \{/);
+  assert.match(css, /\.find-input:focus \{ outline: 2px solid var\(--accent\)/);
+});
