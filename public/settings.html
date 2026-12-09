@@ -294,8 +294,15 @@
 
           <div class="chat-direct">
             <div class="chat-block-head">
-              <span class="eyebrow" data-i18n="chatDirectEyebrow">Direct API</span>
-              <b data-i18n="chatDirectTitle">OpenAI-compatible endpoint</b>
+              <span class="eyebrow" data-i18n="chatProvidersEyebrow">Provider AI</span>
+              <b data-i18n="chatProvidersTitle">Kredensial API langsung</b>
+            </div>
+            <p class="settings-note" data-i18n="chatProvidersHint">Pilih provider, tempel API key resmi, lalu uji koneksi. Key disimpan terenkripsi di server dan tidak pernah dikirim kembali ke browser.</p>
+            <div id="chatProviderTabs" class="chat-provider-tabs" role="tablist" aria-label="Provider AI">
+              <button type="button" class="chat-provider-tab" data-provider="gemini" role="tab" aria-selected="false">Google Gemini</button>
+              <button type="button" class="chat-provider-tab" data-provider="openai" role="tab" aria-selected="false">OpenAI / Codex</button>
+              <button type="button" class="chat-provider-tab" data-provider="anthropic" role="tab" aria-selected="false">Anthropic Claude</button>
+              <button type="button" class="chat-provider-tab" data-provider="custom" role="tab" aria-selected="false" data-i18n="chatProviderCustom">OpenAI-compatible</button>
             </div>
             <div class="chat-grid">
               <label class="chat-field">
@@ -304,7 +311,8 @@
               </label>
               <label class="chat-field">
                 <span data-i18n="chatDirectModel">Model</span>
-                <input id="chatDirectModel" type="text" autocomplete="off" spellcheck="false" placeholder="gpt-4o-mini" />
+                <input id="chatDirectModel" type="text" autocomplete="off" spellcheck="false" list="chatModelPresets" placeholder="gpt-4o-mini" />
+                <datalist id="chatModelPresets"></datalist>
               </label>
             </div>
             <label class="chat-field">
@@ -312,14 +320,31 @@
               <input id="chatDirectKey" type="password" autocomplete="new-password" spellcheck="false" data-i18n-placeholder="chatApiKeyPlaceholder" placeholder="Tempel kunci untuk mengganti yang tersimpan" />
             </label>
             <p id="chatKeyHint" class="settings-note" hidden></p>
+            <p id="chatProviderNote" class="settings-note" hidden></p>
             <label class="chat-field">
               <span data-i18n="chatSystem">Extra system prompt</span>
               <textarea id="chatDirectSystem" rows="3" data-i18n-placeholder="chatSystemPlaceholder" placeholder="Instruksi opsional untuk asisten."></textarea>
             </label>
-            <label class="check-field settings-check">
-              <input type="checkbox" id="chatClearKey" />
-              <span data-i18n="chatClearKey">Remove the saved API key</span>
-            </label>
+            <div class="settings-actions chat-provider-actions">
+              <button id="chatTestProvider" class="mini-btn" type="button" data-i18n="chatTestProvider">Test koneksi</button>
+              <a id="chatProviderKeyLink" class="mini-btn" href="#" target="_blank" rel="noopener" data-i18n="chatGetKey">Dapatkan API key</a>
+              <label class="check-field settings-check">
+                <input type="checkbox" id="chatClearKey" />
+                <span data-i18n="chatClearKey">Remove the saved API key</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="chat-accounts-block">
+            <div class="chat-block-head">
+              <span class="eyebrow" data-i18n="chatAccountsEyebrow">Akun resmi</span>
+              <b data-i18n="chatAccountsTitle">Login OAuth lewat CLI</b>
+            </div>
+            <p class="settings-note" data-i18n="chatAccountsHint">Login memakai CLI resmi yang terpasang. Forma hanya membaca status akun; token OAuth tidak disalin ke aplikasi.</p>
+            <div class="settings-actions">
+              <button id="chatAccountsRefresh" class="mini-btn" type="button" data-i18n="chatAccountRefresh">Refresh status</button>
+            </div>
+            <div id="chatAccounts" class="chat-accounts"></div>
           </div>
 
           <div class="settings-actions">

@@ -34,6 +34,13 @@ const els = {
   chatAgent: $("chatAgent"),
   chatDirectBase: $("chatDirectBase"),
   chatDirectModel: $("chatDirectModel"),
+  chatModelPresets: $("chatModelPresets"),
+  chatProviderTabs: $("chatProviderTabs"),
+  chatProviderNote: $("chatProviderNote"),
+  chatProviderKeyLink: $("chatProviderKeyLink"),
+  chatTestProvider: $("chatTestProvider"),
+  chatAccounts: $("chatAccounts"),
+  chatAccountsRefresh: $("chatAccountsRefresh"),
   chatDirectKey: $("chatDirectKey"),
   chatDirectSystem: $("chatDirectSystem"),
   chatClearKey: $("chatClearKey"),
@@ -155,6 +162,34 @@ const TRANSLATIONS = window.I18N.create({
     chatAgent: "OpenCode agent",
     chatDirectEyebrow: "Direct API",
     chatDirectTitle: "OpenAI-compatible endpoint",
+    chatProvidersEyebrow: "AI providers",
+    chatProvidersTitle: "Direct API credentials",
+    chatProvidersHint: "Pick a provider, paste its official API key, then test the connection. Keys are stored encrypted on the server and never sent back to the browser.",
+    chatProviderCustom: "OpenAI-compatible",
+    chatProtocolOpenAI: "OpenAI-compatible (/chat/completions)",
+    chatProtocolAnthropic: "Anthropic Messages API (/v1/messages)",
+    chatCustomNote: "Fill in the Base URL and model manually.",
+    chatTestProvider: "Test connection",
+    chatGetKey: "Get an API key",
+    chatTesting: "Testing…",
+    chatTestOk: "Connected to {provider} · {model}",
+    chatTestFailed: "Connection failed: {error}",
+    chatTestMissing: "Save the API key before testing.",
+    chatAccountsEyebrow: "Official accounts",
+    chatAccountsTitle: "OAuth login through the CLI",
+    chatAccountsHint: "Login uses the official CLI installed on this device. Forma only reads account status; OAuth tokens are never copied into the app.",
+    chatAccountAvailable: "Installed",
+    chatAccountMissing: "Not found",
+    chatAccountLogin: "Open login",
+    chatAccountRefresh: "Refresh status",
+    chatAccountLoggedIn: "Signed in",
+    chatAccountNotLoggedIn: "Not signed in",
+    chatAccountAntigravity: "Antigravity",
+    chatAntigravityNote: "Antigravity has no public OAuth/API for chat. Use the Forma MCP integration instead.",
+    chatAccountsEmpty: "No official CLI detected.",
+    chatLoginOpening: "Opening the official login in a terminal…",
+    chatLoginFailed: "Could not open login: {error}",
+    chatClearKeyConfirm: "Remove the saved API key for {provider}?",
     chatBaseUrl: "Base URL",
     chatDirectModel: "Model",
     chatApiKey: "API key",
@@ -353,6 +388,34 @@ const TRANSLATIONS = window.I18N.create({
     chatAgent: "Agen OpenCode",
     chatDirectEyebrow: "API langsung",
     chatDirectTitle: "Endpoint kompatibel OpenAI",
+    chatProvidersEyebrow: "Provider AI",
+    chatProvidersTitle: "Kredensial API langsung",
+    chatProvidersHint: "Pilih provider, tempel API key resmi, lalu uji koneksi. Key disimpan terenkripsi di server dan tidak pernah dikirim kembali ke browser.",
+    chatProviderCustom: "Kompatibel OpenAI",
+    chatProtocolOpenAI: "Kompatibel OpenAI (/chat/completions)",
+    chatProtocolAnthropic: "Anthropic Messages API (/v1/messages)",
+    chatCustomNote: "Isi Base URL dan model manual.",
+    chatTestProvider: "Uji koneksi",
+    chatGetKey: "Dapatkan API key",
+    chatTesting: "Menguji…",
+    chatTestOk: "Terhubung ke {provider} · {model}",
+    chatTestFailed: "Koneksi gagal: {error}",
+    chatTestMissing: "Simpan API key sebelum menguji.",
+    chatAccountsEyebrow: "Akun resmi",
+    chatAccountsTitle: "Login OAuth lewat CLI",
+    chatAccountsHint: "Login memakai CLI resmi yang terpasang di perangkat ini. Forma hanya membaca status akun; token OAuth tidak disalin ke aplikasi.",
+    chatAccountAvailable: "Terpasang",
+    chatAccountMissing: "Tidak ditemukan",
+    chatAccountLogin: "Buka login",
+    chatAccountRefresh: "Segarkan status",
+    chatAccountLoggedIn: "Sudah masuk",
+    chatAccountNotLoggedIn: "Belum masuk",
+    chatAccountAntigravity: "Antigravity",
+    chatAntigravityNote: "Antigravity tidak menyediakan OAuth/API chat publik. Gunakan integrasi MCP Forma.",
+    chatAccountsEmpty: "Tidak ada CLI resmi yang terdeteksi.",
+    chatLoginOpening: "Membuka login resmi di terminal…",
+    chatLoginFailed: "Gagal membuka login: {error}",
+    chatClearKeyConfirm: "Hapus API key tersimpan untuk {provider}?",
     chatBaseUrl: "Base URL",
     chatDirectModel: "Model",
     chatApiKey: "Kunci API",
@@ -503,6 +566,12 @@ const state = {
   chatLoaded: false,
   chatLoading: false,
   chatSaving: false,
+  chatProvider: "custom",
+  chatAccounts: null,
+  chatAccountsLoaded: false,
+  chatAccountsLoading: false,
+  chatTesting: false,
+  chatTestTimer: null,
 };
 
 let numberFormat = new Intl.NumberFormat("id-ID");
@@ -1428,6 +1497,8 @@ function applyLanguage(lang, { persist = false } = {}) {
   setGalleryCount(state.loaded ? state.items.length : state.galleryCount);
   renderScene(state.items[0] || null);
   renderIntegrations();
+  if (state.chatConfig) renderChatProvider(state.chatProvider);
+  renderChatAccounts();
   renderChatStatus();
   renderDataSummary();
   renderEngine();
@@ -1542,12 +1613,71 @@ function populateChatAgents(selected) {
   els.chatAgent.value = current || agents[0].id;
 }
 
+function chatProviders() {
+  const list = state.chatConfig?.direct?.providers;
+  return Array.isArray(list) ? list : [];
+}
+
+function chatProvider(id = state.chatProvider) {
+  return chatProviders().find((provider) => provider.id === id) || null;
+}
+
+function activeChatProvider() {
+  return chatProvider() || chatProviders()[0] || null;
+}
+
+function renderChatProviderTabs() {
+  if (!els.chatProviderTabs) return;
+  for (const button of els.chatProviderTabs.querySelectorAll("[data-provider]")) {
+    const active = button.dataset.provider === state.chatProvider;
+    button.classList.toggle("active", active);
+    button.setAttribute("aria-selected", String(active));
+  }
+}
+
+function renderChatProvider(providerId = state.chatProvider) {
+  const provider = chatProvider(providerId) || chatProviders()[0] || null;
+  if (!provider) return;
+  state.chatProvider = provider.id;
+  renderChatProviderTabs();
+  els.chatDirectBase.value = provider.baseUrl || "";
+  els.chatDirectModel.value = provider.model || "";
+  els.chatDirectKey.value = "";
+  els.chatClearKey.checked = false;
+  els.chatKeyHint.hidden = !provider.hasKey;
+  els.chatKeyHint.textContent = provider.hasKey
+    ? t("chatKeySaved", { hint: provider.keyHint || "" })
+    : t("chatKeyNone");
+  els.chatModelPresets.innerHTML = "";
+  for (const model of provider.models || []) {
+    els.chatModelPresets.append(new Option(model.name || model.id, model.id));
+  }
+  if (els.chatProviderKeyLink) {
+    const hasLink = Boolean(provider.keyUrl);
+    els.chatProviderKeyLink.hidden = !hasLink;
+    if (hasLink) els.chatProviderKeyLink.href = provider.keyUrl;
+  }
+  if (els.chatProviderNote) {
+    const parts = [
+      provider.protocol === "anthropic" ? t("chatProtocolAnthropic") : t("chatProtocolOpenAI"),
+    ];
+    if (provider.id === "custom") parts.push(t("chatCustomNote"));
+    els.chatProviderNote.textContent = parts.join(" · ");
+    els.chatProviderNote.hidden = false;
+  }
+}
+
+function populateChatProviders(selected) {
+  const list = chatProviders();
+  if (!list.length) return;
+  const current = list.some((provider) => provider.id === selected) ? selected : list[0].id;
+  renderChatProvider(current);
+}
+
 function renderChatStatus() {
   const backend = els.chatBackend.value;
-  const directBlock = document.querySelector(".chat-direct");
-  if (directBlock) directBlock.hidden = backend !== "direct";
   const opencode = state.chatOpenCode;
-  const direct = state.chatConfig?.direct || {};
+  const provider = activeChatProvider();
   let ready = false;
   let label = "";
   if (!state.chatLoaded) {
@@ -1557,34 +1687,29 @@ function renderChatStatus() {
     label = opencode?.available
       ? t("chatReady", { version: opencode.version || "" })
       : t("chatMissing");
+  } else if (!provider) {
+    label = t("chatDirectMissing");
   } else {
-    ready = Boolean(direct.baseUrl && direct.model);
-    label = ready ? t("chatDirectReady") : t("chatDirectMissing");
+    ready = Boolean(provider.hasKey && (provider.baseUrl || provider.model));
+    label = `${provider.label} · ${ready ? t("chatDirectReady") : t("chatDirectMissing")}`;
   }
   els.chatStatus.classList.toggle("ok", state.chatLoaded && ready);
   els.chatStatus.classList.toggle("bad", state.chatLoaded && !ready);
   const dot = els.chatStatus.querySelector(".dot");
   if (dot) dot.className = `dot ${state.chatLoaded ? (ready ? "ok" : "bad") : "pending"}`;
   els.chatStatusText.textContent = label;
-  const hasKey = Boolean(state.chatConfig?.direct?.hasKey);
-  els.chatKeyHint.hidden = !state.chatLoaded || !hasKey;
-  els.chatKeyHint.textContent = hasKey
-    ? t("chatKeySaved", { hint: state.chatConfig.direct.keyHint || "" })
-    : "";
 }
 
 function applyChatConfig(config) {
   if (!config) return;
   state.chatConfig = config;
+  state.chatProvider = config.direct?.provider || chatProviders()[0]?.id || "custom";
   els.chatBackend.value = config.backend === "direct" ? "direct" : "opencode";
   els.chatPermission.value = ["auto", "confirm", "code"].includes(config.permission)
     ? config.permission
     : "auto";
-  els.chatDirectBase.value = config.direct?.baseUrl || "";
-  els.chatDirectModel.value = config.direct?.model || "";
   els.chatDirectSystem.value = config.direct?.system || "";
-  els.chatDirectKey.value = "";
-  els.chatClearKey.checked = false;
+  populateChatProviders(state.chatProvider);
   populateChatModels(config.model);
   populateChatAgents(config.agent);
   renderChatStatus();
@@ -1630,11 +1755,12 @@ async function loadChatConfig({ reload = false } = {}) {
   }
 }
 
-async function saveChatConfig() {
-  if (state.chatSaving) return;
+async function saveChatConfig({ silent = false } = {}) {
+  if (state.chatSaving) return false;
   state.chatSaving = true;
   els.chatSave.disabled = true;
   try {
+    const provider = activeChatProvider();
     const response = await fetch("/api/chat/config", {
       method: "PATCH",
       headers: { "content-type": "application/json", "x-forma-request": "1" },
@@ -1644,6 +1770,7 @@ async function saveChatConfig() {
         model: els.chatModel.value,
         agent: els.chatAgent.value,
         direct: {
+          provider: provider?.id || state.chatProvider,
           baseUrl: els.chatDirectBase.value.trim(),
           model: els.chatDirectModel.value.trim(),
           system: els.chatDirectSystem.value,
@@ -1656,12 +1783,163 @@ async function saveChatConfig() {
     if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
     state.chatOpenCode = data.opencode || state.chatOpenCode;
     applyChatConfig(data.config);
-    showToast(t("chatSaved"));
+    if (!silent) showToast(t("chatSaved"));
+    return true;
   } catch (error) {
     showToast(t("chatSaveFailed", { error: error.message }), "error", 4600);
+    return false;
   } finally {
     state.chatSaving = false;
     els.chatSave.disabled = false;
+  }
+}
+
+async function testChatProviderConnection() {
+  if (state.chatTesting) return;
+  state.chatTesting = true;
+  const label = els.chatTestProvider.textContent;
+  els.chatTestProvider.disabled = true;
+  els.chatTestProvider.textContent = t("chatTesting");
+  try {
+    if (els.chatDirectKey.value.trim()) {
+      const saved = await saveChatConfig({ silent: true });
+      if (!saved) return;
+    }
+    const provider = activeChatProvider();
+    if (!provider?.hasKey) {
+      showToast(t("chatTestMissing"), "info", 4200);
+      return;
+    }
+    const response = await fetch("/api/chat/providers/test", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forma-request": "1" },
+      body: JSON.stringify({ provider: provider.id }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    showToast(t("chatTestOk", { provider: data.label || provider.label, model: data.model || "" }), "ok", 5200);
+  } catch (error) {
+    showToast(t("chatTestFailed", { error: error.message }), "error", 5600);
+  } finally {
+    state.chatTesting = false;
+    els.chatTestProvider.disabled = false;
+    els.chatTestProvider.textContent = label;
+  }
+}
+
+function chatAccountStatus(account) {
+  if (account?.loggedIn === true) return { label: t("chatAccountLoggedIn"), dot: "ok" };
+  if (!account?.available) return { label: t("chatAccountMissing"), dot: "bad" };
+  if (account.loggedIn === null) return { label: t("chatAccountAvailable"), dot: "ok" };
+  return { label: t("chatAccountNotLoggedIn"), dot: "pending" };
+}
+
+function renderChatAccounts() {
+  if (!els.chatAccounts) return;
+  els.chatAccounts.innerHTML = "";
+  const accounts = Array.isArray(state.chatAccounts) ? state.chatAccounts : [];
+  if (!accounts.length) {
+    const empty = document.createElement("p");
+    empty.className = "settings-note";
+    empty.textContent =
+      state.chatAccountsLoading || !state.chatAccountsLoaded
+        ? t("chatChecking")
+        : t("chatAccountsEmpty");
+    els.chatAccounts.append(empty);
+    return;
+  }
+
+  for (const account of accounts) {
+    const status = chatAccountStatus(account);
+    const card = document.createElement("div");
+    card.className = "chat-account";
+    card.dataset.account = account.id;
+
+    const head = document.createElement("div");
+    head.className = "chat-account-head";
+    const title = document.createElement("b");
+    title.textContent = account.label;
+    const badge = document.createElement("span");
+    badge.className = "chat-account-status";
+    const badgeDot = document.createElement("i");
+    badgeDot.className = `dot ${status.dot}`;
+    badge.append(badgeDot, document.createTextNode(status.label));
+    head.append(title, badge);
+
+    const meta = document.createElement("div");
+    meta.className = "chat-account-meta";
+    if (!account.available) {
+      meta.textContent = account.error || t("chatAccountMissing");
+    } else if (account.id === "antigravity") {
+      meta.textContent = account.note || t("chatAntigravityNote");
+    } else {
+      const bits = [account.command ? `$ ${account.command}` : "", account.method || ""].filter(Boolean);
+      if (account.detail) bits.push(account.detail.split("\n").join(" · "));
+      meta.textContent = bits.join(" · ") || t("chatAccountAvailable");
+    }
+    card.append(head, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "chat-account-actions";
+    if (account.available && account.id !== "antigravity") {
+      const login = document.createElement("button");
+      login.type = "button";
+      login.className = "mini-btn";
+      login.dataset.accountLogin = account.id;
+      login.textContent = t("chatAccountLogin");
+      actions.append(login);
+    }
+    if (account.id === "antigravity") {
+      const mcp = document.createElement("button");
+      mcp.type = "button";
+      mcp.className = "mini-btn";
+      mcp.dataset.accountTab = "mcp";
+      mcp.textContent = t("integrationsTitle");
+      actions.append(mcp);
+    }
+    card.append(actions);
+    els.chatAccounts.append(card);
+  }
+}
+
+async function loadChatAccounts() {
+  if (!els.chatAccounts || state.chatAccountsLoading) return;
+  state.chatAccountsLoading = true;
+  renderChatAccounts();
+  try {
+    const response = await fetch("/api/chat/accounts", { cache: "no-store" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    state.chatAccounts = Array.isArray(data.accounts) ? data.accounts : [];
+  } catch (error) {
+    state.chatAccounts = [];
+    showToast(t("chatLoadFailed", { error: error.message }), "error", 4200);
+  } finally {
+    state.chatAccountsLoading = false;
+    state.chatAccountsLoaded = true;
+    renderChatAccounts();
+  }
+}
+
+async function openChatAccountLogin(id) {
+  try {
+    const response = await fetch("/api/chat/accounts/login", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-forma-request": "1" },
+      body: JSON.stringify({ id }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || `HTTP ${response.status}`);
+    showToast(
+      data.launched
+        ? t("chatLoginOpening")
+        : `${t("chatAccountLogin")}: ${data.command}`,
+      "info",
+      6200,
+    );
+    setTimeout(() => loadChatAccounts(), 5000);
+  } catch (error) {
+    showToast(t("chatLoginFailed", { error: error.message }), "error", 5200);
   }
 }
 
@@ -1795,7 +2073,26 @@ function bindEvents() {
   els.genericCopy.addEventListener("click", copySelectedConfig);
   els.agentsGrid.addEventListener("click", handleAgentAction);
   els.chatBackend.addEventListener("change", renderChatStatus);
-  els.chatSave.addEventListener("click", saveChatConfig);
+  els.chatProviderTabs?.addEventListener("click", (event) => {
+    const button = event.target.closest?.("[data-provider]");
+    if (!button) return;
+    renderChatProvider(button.dataset.provider);
+    renderChatStatus();
+  });
+  els.chatTestProvider?.addEventListener("click", testChatProviderConnection);
+  els.chatAccountsRefresh?.addEventListener("click", loadChatAccounts);
+  els.chatAccounts?.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    if (!target) return;
+    const login = target.closest("[data-account-login]");
+    if (login) {
+      openChatAccountLogin(login.dataset.accountLogin);
+      return;
+    }
+    const tab = target.closest("[data-account-tab]");
+    if (tab) setSettingsTab(tab.dataset.accountTab);
+  });
+  els.chatSave.addEventListener("click", () => saveChatConfig());
   els.chatRefresh.addEventListener("click", reloadChatModels);
   window.addEventListener("focus", refreshStatus);
   window.addEventListener("message", (event) => {
@@ -1815,5 +2112,6 @@ bindEvents();
 refreshStatus();
 refreshIntegrations();
 loadChatConfig();
+loadChatAccounts();
 loadEngineStatus({ silent: true });
 startEngineAutoCheck();

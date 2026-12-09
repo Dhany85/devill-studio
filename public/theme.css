@@ -181,6 +181,10 @@
   background: rgba(255, 255, 255, 0.94);
 }
 
+:root[data-theme="light"] .sc-composer-wrap {
+  background: linear-gradient(180deg, transparent, rgba(255, 255, 255, 0.92) 30%);
+}
+
 :root[data-theme="light"] .markdown code {
   background: #eef4f9;
 }

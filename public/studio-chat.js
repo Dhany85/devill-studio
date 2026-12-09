@@ -31,8 +31,8 @@
     files: $("scFiles"),
     attachments: $("scAttachments"),
     attach: $("scAttach"),
-    providerWrap: $("scProviderWrap"),
-    provider: $("scProvider"),
+    routeWrap: $("scRouteWrap"),
+    route: $("scRoute"),
     modelWrap: $("scModelWrap"),
     model: $("scModel"),
     agentWrap: $("scAgentWrap"),
@@ -65,6 +65,14 @@
     welcomeTitle: "What do you want to build?",
     welcomeLead: "Ask for a new 3D model, fix a Forma script, or ask how the engine works.",
     attachStudio: "Attach code",
+    route: "Provider",
+    backendOpenCode: "OpenCode",
+    backendDirect: "API langsung",
+    routeLocked: "Start a new chat before switching providers.",
+    directKeyMissing: "{provider} API key is not set. Open Settings → Chat.",
+    directKeySuffix: " · key needed",
+    directModelMissing: "No model is set for {provider}.",
+    directModelsEmpty: "No model is available for {provider}.",
     composerLabel: "Message for the assistant",
     noticeOpenCodeMissing: "OpenCode CLI was not found. Install OpenCode to use the embedded chat, or open the full chat for the direct API.",
     directFullChatOnly: "Direct API chats can only be opened in Full chat.",
@@ -80,6 +88,14 @@
     welcomeTitle: "Apa yang ingin Anda buat?",
     welcomeLead: "Minta model 3D baru, perbaiki script Forma, atau tanyakan cara kerja engine.",
     attachStudio: "Lampirkan kode",
+    route: "Provider",
+    backendOpenCode: "OpenCode",
+    backendDirect: "API langsung",
+    routeLocked: "Mulai chat baru sebelum mengganti provider.",
+    directKeyMissing: "API key {provider} belum diatur. Buka Pengaturan → Chat.",
+    directKeySuffix: " · butuh key",
+    directModelMissing: "Model {provider} belum diatur.",
+    directModelsEmpty: "Belum ada model untuk {provider}.",
     composerLabel: "Pesan untuk asisten",
     noticeOpenCodeMissing: "OpenCode CLI tidak ditemukan. Pasang OpenCode untuk memakai chat tertanam, atau buka Chat penuh untuk API langsung.",
     directFullChatOnly: "Percakapan API langsung hanya bisa dibuka di Chat penuh.",
@@ -103,6 +119,7 @@
     busy: false,
     controller: null,
     streamMessage: null,
+    route: "opencode",
     provider: "",
     model: "",
     agent: "build",
@@ -184,6 +201,31 @@
       .replace(/\b\w/g, (character) => character.toUpperCase());
   }
 
+  function directProviders() {
+    const list = state.config?.direct?.providers;
+    return Array.isArray(list) ? list : [];
+  }
+
+  function directProvider(id = state.route) {
+    return directProviders().find((provider) => provider.id === id) || null;
+  }
+
+  function routeIsDirect() {
+    return state.route !== "opencode";
+  }
+
+  function routeLabel(route = state.route) {
+    if (route === "opencode") return t("backendOpenCode");
+    return directProvider(route)?.label || t("backendDirect");
+  }
+
+  function routeForConversation(conversation) {
+    if (conversation?.backend === "direct") {
+      return directProvider(conversation.provider)?.id || directProvider()?.id || state.route;
+    }
+    return "opencode";
+  }
+
   function providerForModel(modelId) {
     const id = String(modelId || "").trim();
     if (!id) return "";
@@ -198,19 +240,25 @@
   const selectControls = selectUi.controls;
 
   function setupSelects() {
-    setupSelect(els.provider, () => {
-      state.provider = selectValue(els.provider);
-      const first = state.models.find((model) => model.providerID === state.provider);
-      state.model = first?.id || "";
-      populateModels(state.model);
-      updateNotice();
-      updateStatus();
-      if (state.conversation) updateConversation({ model: state.model }).catch(() => {});
+    setupSelect(els.route, () => {
+      const next = selectValue(els.route) || "opencode";
+      if (state.conversation && state.messages.length > 0 && next !== state.route) {
+        populateRoute(state.route);
+        showToast(t("routeLocked"), "info", 4200);
+        return;
+      }
+      applyRoute(next, { persist: true });
     });
     setupSelect(els.model, () => {
       state.model = selectValue(els.model);
+      if (routeIsDirect()) {
+        updateProviderHead();
+        updateNotice();
+        updateStatus();
+        if (state.conversation) updateConversation({ model: state.model }).catch(() => {});
+        return;
+      }
       state.provider = providerForModel(state.model) || state.provider;
-      populateProviders(state.provider);
       updateProviderHead();
       updateNotice();
       updateStatus();
@@ -229,26 +277,19 @@
     });
   }
 
-  function populateProviders(selected) {
-    if (!els.provider) return "";
-    const providers = [];
-    for (const model of state.models) {
-      if (model.providerID && !providers.includes(model.providerID)) providers.push(model.providerID);
-    }
-    const current = providers.includes(selected) ? selected : providers[0] || "";
-    els.providerWrap.hidden = !providers.length;
-    if (!providers.length) {
-      setSelectOptions(getSelect(els.provider), [{ value: "", label: t("modelUnavailable") }], "", true);
-      return "";
-    }
-    const items = providers.map((provider) => ({ value: provider, label: providerLabel(provider) }));
-    setSelectOptions(getSelect(els.provider), items, current, state.busy);
-    els.provider.title = t("providerTitle", { provider: providerLabel(current) });
-    return current;
-  }
-
   function updateProviderHead() {
     if (!els.providerChip || !els.providerHead) return;
+    if (routeIsDirect()) {
+      const provider = directProvider();
+      if (!provider) {
+        els.providerChip.hidden = true;
+        return;
+      }
+      els.providerHead.textContent = provider.label;
+      els.providerChip.hidden = false;
+      els.providerChip.title = `${provider.label} · ${state.model || provider.model || ""}`;
+      return;
+    }
     const provider = state.provider || providerForModel(state.model);
     if (!provider) {
       els.providerChip.hidden = true;
@@ -260,6 +301,76 @@
     els.providerChip.title = t("providerTitle", { provider: label });
   }
 
+  function populateRoute(selected) {
+    const value = selected || state.route || "opencode";
+    const current = value === "opencode" || directProvider(value) ? value : "opencode";
+    const items = [{ value: "opencode", label: t("backendOpenCode") }];
+    for (const provider of directProviders()) {
+      const suffix = provider.hasKey ? "" : t("directKeySuffix");
+      items.push({ value: provider.id, label: `${provider.label}${suffix}` });
+    }
+    setSelectOptions(getSelect(els.route), items, current, state.busy);
+    state.route = current;
+    return current;
+  }
+
+  function populateDirectModels(selected) {
+    const provider = directProvider();
+    const models = Array.isArray(provider?.models) ? provider.models : [];
+    const desired = String(selected || provider?.model || "").trim();
+    const items = models.map((model) => ({
+      value: model.id,
+      label: model.name || model.id,
+      title: model.id,
+    }));
+    if (desired && !items.some((item) => item.value === desired)) {
+      items.push({ value: desired, label: modelLabel({ id: desired }), title: desired });
+    }
+    const current = items.some((item) => item.value === desired) ? desired : items[0]?.value || "";
+    setSelectOptions(
+      getSelect(els.model),
+      items.length ? items : [{ value: "", label: t("directModelsEmpty", { provider: provider?.label || "" }) }],
+      current,
+      state.busy || !items.length,
+    );
+    state.model = current;
+  }
+
+  function syncRouteControls() {
+    const direct = routeIsDirect();
+    if (els.agentWrap) els.agentWrap.hidden = direct;
+    if (els.attach) els.attach.disabled = state.busy || direct;
+    if (els.upload) els.upload.disabled = state.busy || direct || state.attachments.some((item) => item.pending);
+  }
+
+  function applyRoute(route, { persist = false } = {}) {
+    const id = route === "opencode" || directProvider(route) ? route : "opencode";
+    state.route = id;
+    populateRoute(id);
+    if (id === "opencode") {
+      if (!state.model || !state.models.some((model) => model.id === state.model)) {
+        state.model = state.config?.model || preferredModel();
+      }
+      populateModels(state.model);
+    } else {
+      populateDirectModels(directProvider(id)?.model || "");
+      updateProviderHead();
+      clearAttach();
+      clearAttachments();
+    }
+    syncRouteControls();
+    updateNotice();
+    updateStatus();
+    syncControls();
+    if (persist && state.conversation) {
+      updateConversation({
+        backend: id === "opencode" ? "opencode" : "direct",
+        provider: id === "opencode" ? "" : id,
+        model: state.model,
+      }).catch(() => {});
+    }
+  }
+
   function populateModels(selected) {
     const desired = String(selected || selectValue(els.model) || state.model || "").trim();
     const desiredProvider = providerForModel(desired);
@@ -267,7 +378,6 @@
     const modelControl = getSelect(els.model);
     if (!state.models.length) {
       state.provider = state.provider || desiredProvider;
-      populateProviders(state.provider);
       setSelectOptions(
         modelControl,
         [{ value: desired, label: desired ? modelLabel({ id: desired }) : t("modelUnavailable") }],
@@ -278,24 +388,15 @@
       updateProviderHead();
       return;
     }
-    if (!state.models.some((model) => model.providerID === state.provider)) {
-      state.provider = state.models[0].providerID;
-    }
-    state.provider = populateProviders(state.provider) || state.models[0].providerID;
-    const visible = state.models.filter((model) => model.providerID === state.provider);
-    let current = desired;
-    if (!visible.some((model) => model.id === current)) current = visible[0]?.id || "";
-    const items = visible.map((model) => ({
+    let current = state.models.some((model) => model.id === desired) ? desired : state.models[0]?.id || "";
+    const items = state.models.map((model) => ({
       value: model.id,
       label: `${modelLabel(model)}${model.free ? ` · ${t("free")}` : ""}`,
-      title: `${model.id}${model.context ? ` · ${numberFormat.format(model.context)} ctx` : ""}`,
+      title: `${providerLabel(model.providerID)} · ${model.id}${model.context ? ` · ${numberFormat.format(model.context)} ctx` : ""}`,
     }));
-    if (current && !visible.some((model) => model.id === current)) {
-      items.push({ value: current, label: modelLabel({ id: current }) });
-    }
-    current = current || visible[0]?.id || "";
-    setSelectOptions(modelControl, items, current, state.busy || !visible.length);
+    setSelectOptions(modelControl, items, current, state.busy || !items.length);
     state.model = current;
+    state.provider = providerForModel(current) || state.provider;
     updateProviderHead();
   }
 
@@ -317,6 +418,19 @@
       els.status.textContent = t("loading");
       return;
     }
+    if (routeIsDirect()) {
+      const provider = directProvider();
+      if (!provider) {
+        els.status.textContent = t("directModelMissing", { provider: t("backendDirect") });
+        return;
+      }
+      if (!provider.hasKey) {
+        els.status.textContent = t("directKeyMissing", { provider: provider.label });
+        return;
+      }
+      els.status.textContent = `${provider.label} · ${modelLabel({ id: state.model || provider.model })}`;
+      return;
+    }
     els.status.textContent = state.opencode?.available
       ? t("openCodeReady", { version: state.opencode.version || "" })
       : t("openCodeMissing");
@@ -325,7 +439,19 @@
   function updateNotice() {
     let message = "";
     let showSettings = false;
-    if (state.config && state.opencode && !state.opencode.available) {
+    if (routeIsDirect()) {
+      const provider = directProvider();
+      if (!provider) {
+        message = t("directModelMissing", { provider: t("backendDirect") });
+        showSettings = true;
+      } else if (!provider.hasKey) {
+        message = t("directKeyMissing", { provider: provider.label });
+        showSettings = true;
+      } else if (!state.model) {
+        message = t("directModelMissing", { provider: provider.label });
+        showSettings = true;
+      }
+    } else if (state.config && state.opencode && !state.opencode.available) {
       message = t("noticeOpenCodeMissing");
       showSettings = true;
     } else if (state.config && !state.models.length && state.modelsError) {
@@ -366,11 +492,12 @@
     els.stop.disabled = false;
     els.newChat.disabled = state.busy;
     els.historyBtn.disabled = state.busy;
-    setSelectDisabled(els.provider, state.busy || !state.models.length);
-    setSelectDisabled(els.model, state.busy || !state.models.length);
-    setSelectDisabled(els.agent, state.busy);
-    els.attach.disabled = state.busy;
-    if (els.upload) els.upload.disabled = state.busy || state.attachments.some((item) => item.pending);
+    const direct = routeIsDirect();
+    setSelectDisabled(els.route, state.busy);
+    setSelectDisabled(els.model, state.busy || (direct ? !state.model : !state.models.length));
+    setSelectDisabled(els.agent, state.busy || direct);
+    els.attach.disabled = state.busy || direct;
+    if (els.upload) els.upload.disabled = state.busy || direct || state.attachments.some((item) => item.pending);
   }
 
   function setBusy(value) {
@@ -516,7 +643,7 @@
       const running = [...(message.tools || [])].reverse().find((tool) => /running|pending/i.test(tool.status));
       if (running) return t("runningTool", { tool: running.name });
       if (message.text) return t("streaming");
-      return t("connecting", { backend: t("backendOpenCode") });
+      return t("connecting", { backend: routeLabel() });
     }
     if (message.stopped) return t("stopped");
     return "";
@@ -910,9 +1037,17 @@
     state.config = data.config;
     state.opencode = data.opencode;
     if (!state.conversation) {
-      state.model = state.config.model || "";
+      const defaultDirect =
+        directProvider(data.config?.direct?.provider) || directProviders()[0] || null;
+      state.route =
+        data.config?.backend === "direct" && defaultDirect ? defaultDirect.id : "opencode";
+      state.model =
+        state.route === "opencode"
+          ? state.config.model || ""
+          : defaultDirect.model || "";
       state.agent = state.config.agent || "build";
     }
+    populateRoute(state.route);
   }
 
   async function loadModels() {
@@ -921,12 +1056,12 @@
       state.models = Array.isArray(data.models) ? data.models : [];
       state.modelsError = data.error || "";
       if (data.opencode) state.opencode = data.opencode;
-      if (!state.model) state.model = state.config?.model || preferredModel();
-      populateModels(state.model);
+      if (!state.model && !routeIsDirect()) state.model = state.config?.model || preferredModel();
+      if (!routeIsDirect()) populateModels(state.model);
     } catch (error) {
       state.models = [];
       state.modelsError = error.message;
-      populateModels(state.model);
+      if (!routeIsDirect()) populateModels(state.model);
     }
   }
 
@@ -951,12 +1086,22 @@
   function setConversation(conversation) {
     state.conversation = conversation;
     state.messages = conversation.messages || [];
-    state.model = conversation.model || state.model || state.config?.model || preferredModel();
+    state.route = routeForConversation(conversation);
     state.agent = conversation.agent || state.agent || "build";
+    populateRoute(state.route);
+    if (routeIsDirect()) {
+      state.model = conversation.model || directProvider()?.model || "";
+      state.provider = "";
+      populateDirectModels(state.model);
+      updateProviderHead();
+    } else {
+      state.model = conversation.model || state.model || state.config?.model || preferredModel();
+      populateModels(state.model);
+    }
     state.stickToBottom = true;
     updateActiveStorage(conversation.id);
-    populateModels(state.model);
     populateAgents(state.agent);
+    syncRouteControls();
     renderMessages();
     renderHistory();
     updateNotice();
@@ -970,14 +1115,23 @@
     state.conversation = null;
     state.messages = [];
     state.streamMessage = null;
-    state.model = state.config?.model || preferredModel();
     state.agent = state.config?.agent || "build";
     state.stickToBottom = true;
+    if (routeIsDirect()) {
+      state.model = directProvider()?.model || "";
+      populateRoute(state.route);
+      populateDirectModels(state.model);
+      updateProviderHead();
+    } else {
+      state.model = state.config?.model || preferredModel();
+      populateRoute("opencode");
+      populateModels(state.model);
+    }
     updateActiveStorage(null);
     els.prompt.value = "";
     autoGrow();
-    populateModels(state.model);
     populateAgents(state.agent);
+    syncRouteControls();
     renderMessages();
     renderHistory();
     updateNotice();
@@ -991,18 +1145,9 @@
 
   async function selectConversation(id, { focus = true } = {}) {
     if (state.busy || !id) return;
-    const item = state.conversations.find((entry) => entry.id === id);
-    if (item?.backend === "direct") {
-      showToast(t("directFullChatOnly"), "info", 5200);
-      return;
-    }
     try {
       const data = await api(`/api/chat/conversations/${id}`);
       if (!data?.conversation) throw new Error("Invalid response");
-      if (data.conversation.backend === "direct") {
-        showToast(t("directFullChatOnly"), "info", 5200);
-        return;
-      }
       setConversation(data.conversation);
       clearAttach();
       clearAttachments();
@@ -1032,7 +1177,8 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        backend: "opencode",
+        backend: routeIsDirect() ? "direct" : "opencode",
+        provider: routeIsDirect() ? state.route : "",
         model: selectedModel(),
         agent: state.agent,
       }),
@@ -1162,6 +1308,10 @@
       showToast(t("studioCodeMissing"), "info");
       return;
     }
+    if (routeIsDirect() && !directProvider()?.hasKey) {
+      showToast(t("directKeyMissing", { provider: routeLabel() }), "error", 5200);
+      return;
+    }
     const model = selectedModel();
     if (!model) {
       showToast(t("modelUnavailable"), "error");
@@ -1225,7 +1375,8 @@
           context,
           model,
           agent: selectedAgent(),
-          backend: "opencode",
+          backend: routeIsDirect() ? "direct" : "opencode",
+          provider: routeIsDirect() ? state.route : "",
           attachments: outgoing.map((item) => item.id),
         }),
         signal: controller.signal,
@@ -1326,8 +1477,15 @@
     updateNotice();
     updateStatus();
     if (state.initialized) {
-      populateModels(state.model);
+      populateRoute(state.route);
+      if (routeIsDirect()) {
+        populateDirectModels(state.model);
+        updateProviderHead();
+      } else {
+        populateModels(state.model);
+      }
       populateAgents(state.agent);
+      syncRouteControls();
     }
     renderMessages();
     renderAttachments();
@@ -1349,15 +1507,21 @@
           permission: "auto",
           model: "",
           agent: "build",
-          direct: { baseUrl: "", model: "", system: "", hasKey: false, keyHint: "" },
+          direct: { provider: "custom", baseUrl: "", model: "", system: "", hasKey: false, keyHint: "", providers: [] },
         };
         showToast(t("loadFailed", { error: error.message }), "error", 5200);
       }
 
       await Promise.all([loadModels(), loadAgents()]);
-      if (!state.model) state.model = state.config?.model || preferredModel();
-      populateModels(state.model);
+      if (routeIsDirect()) {
+        populateDirectModels(state.model || directProvider()?.model || "");
+        updateProviderHead();
+      } else {
+        if (!state.model) state.model = state.config?.model || preferredModel();
+        populateModels(state.model);
+      }
       populateAgents(state.agent || "build");
+      syncRouteControls();
 
       try {
         await loadConversations();

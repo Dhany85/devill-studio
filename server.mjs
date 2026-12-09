@@ -9,14 +9,17 @@ import {
   createConversation,
   deleteConversation,
   getConversation,
+  getChatAccountStatuses,
   getOpenCodeStatus,
   getPublicChatConfig,
   listAgents,
   listConversations,
   listModels,
+  openAccountLogin,
   saveChatAttachment,
   streamChat,
   stopChat,
+  testChatProvider,
   updateChatConfig,
   updateConversation,
 } from "./chat.mjs";
@@ -1552,6 +1555,54 @@ const server = createServer(async (req, res) => {
         const config = await updateChatConfig(payload);
         const opencode = await getOpenCodeStatus();
         sendJson(res, 200, { ok: true, config, opencode });
+      } catch (error) {
+        sendError(res, error, 422);
+      }
+      return;
+    }
+    if (url.pathname === "/api/chat/accounts" && method === "GET") {
+      if (!allowRate("chat-accounts", 20)) return rateLimited(res);
+      try {
+        const accounts = await getChatAccountStatuses();
+        sendJson(res, 200, { ok: true, accounts });
+      } catch (error) {
+        sendJson(res, 200, {
+          ok: true,
+          accounts: [],
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+      return;
+    }
+    if (url.pathname === "/api/chat/accounts/login" && method === "POST") {
+      if (!allowRate("chat-account-login", 10)) return rateLimited(res);
+      let payload;
+      try {
+        payload = await readJsonBody(req);
+      } catch (error) {
+        sendError(res, error, 400);
+        return;
+      }
+      try {
+        const result = await openAccountLogin(String(payload.id || ""));
+        sendJson(res, 200, { ok: true, ...result });
+      } catch (error) {
+        sendError(res, error, error?.statusCode || 400);
+      }
+      return;
+    }
+    if (url.pathname === "/api/chat/providers/test" && method === "POST") {
+      if (!allowRate("chat-provider-test", 12)) return rateLimited(res);
+      let payload;
+      try {
+        payload = await readJsonBody(req);
+      } catch (error) {
+        sendError(res, error, 400);
+        return;
+      }
+      try {
+        const result = await testChatProvider(String(payload.provider || ""));
+        sendJson(res, 200, { ok: true, ...result });
       } catch (error) {
         sendError(res, error, 422);
       }

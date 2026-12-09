@@ -325,8 +325,9 @@ button, select, input, textarea { font: inherit; }
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  clip-path: inset(7% 0 0 0);
+  object-fit: contain;
+  background: #f2f5f8;
+  clip-path: inset(2.4% 0 0 0);
   transition: transform 0.18s ease;
 }
 .example-card:hover .example-thumb img { transform: scale(1.02); }
@@ -1085,7 +1086,7 @@ model-viewer {
 }
 
 #render, #blueprint { padding: 10px; background: #f2f5f8; }
-#render { object-fit: cover; clip-path: inset(7% 0 0 0); }
+#render { object-fit: contain; clip-path: inset(2.4% 0 0 0); }
 
 #render,
 #blueprint {
@@ -2237,7 +2238,6 @@ model-viewer {
     min-height: 40px;
   }
 
-  html .backend-switch button,
   html .chip-btn {
     min-height: 36px;
   }

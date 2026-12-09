@@ -111,11 +111,12 @@ test("studio card switches between Devill-Pipe and the embedded chat", async () 
   assert.match(html, /id="pipePane" class="pipe-pane"/);
   assert.match(html, /id="chatPane" class="studio-chat"/);
   assert.match(html, /id="scPrompt"/);
-  assert.match(html, /id="scProvider"/);
+  assert.match(html, /id="scRoute"/);
+  assert.doesNotMatch(html, /id="scProvider"/);
   assert.match(html, /id="providerChip"/);
   assert.match(html, /id="scWelcome" class="sc-welcome"/);
   assert.match(html, /class="sc-welcome-title" data-sc-i18n="welcomeTitle">Apa yang ingin Anda buat\?</);
-  assert.match(html, /id="scProvider"[^>]*aria-haspopup="listbox"/);
+  assert.match(html, /id="scRoute"[^>]*aria-haspopup="listbox"/);
   assert.match(html, /class="sc-select-menu" role="listbox"/);
   assert.match(html, /id="scUpload"/);
   assert.match(html, /id="scFiles"[^>]*multiple/);
@@ -130,7 +131,7 @@ test("studio card switches between Devill-Pipe and the embedded chat", async () 
   assert.match(script, /\/api\/chat\/send/);
   assert.match(script, /applyChatScript/);
   assert.match(script, /window\.devillStudio/);
-  assert.match(script, /function populateProviders/);
+  assert.match(script, /function populateRoute/);
   assert.match(script, /function updateProviderHead/);
   assert.match(script, /ChatCore\.createSelectUi\("sc-select"\)/);
   assert.match(script, /setSelectOptions/);
@@ -143,7 +144,9 @@ test("studio card switches between Devill-Pipe and the embedded chat", async () 
 test("full chat mirrors the studio provider, dropdown, and attachment controls", async () => {
   const html = await readFile(join(ROOT, "public", "chat.html"), "utf8");
   assert.match(html, /id="providerChip"/);
-  assert.match(html, /id="providerSelect"[^>]*aria-haspopup="listbox"/);
+  assert.match(html, /id="routeSelect"[^>]*aria-haspopup="listbox"/);
+  assert.doesNotMatch(html, /id="backendSwitch"/);
+  assert.doesNotMatch(html, /id="directProviderSelect"/);
   assert.match(html, /id="modelSelect"[^>]*aria-haspopup="listbox"/);
   assert.match(html, /id="agentSelect"[^>]*aria-haspopup="listbox"/);
   assert.match(html, /class="chat-select-menu" role="listbox"/);
@@ -156,7 +159,7 @@ test("full chat mirrors the studio provider, dropdown, and attachment controls",
   assert.doesNotMatch(html, /chatEmptyHint/);
 
   const script = await readFile(join(ROOT, "public", "chat.js"), "utf8");
-  assert.match(script, /function populateProviders/);
+  assert.match(script, /function populateRoute/);
   assert.match(script, /function updateProviderChip/);
   assert.match(script, /ChatCore\.createSelectUi\("chat-select"\)/);
   assert.match(script, /function uploadFiles/);
@@ -489,6 +492,64 @@ test("render and blueprint tabs expose keyboard-accessible zoom controls", async
   const css = await readFile(join(ROOT, "public", "style.css"), "utf8");
   assert.match(css, /#render\.is-zoomed,\s*#blueprint\.is-zoomed \{/);
   assert.match(css, /\.zoom-tools \.zoom-level \{/);
+  assert.match(css, /#render\s*\{[^}]*object-fit:\s*contain/s);
+  assert.match(css, /#render\s*\{[^}]*clip-path:\s*inset\(2\.4% 0 0 0\)/s);
+  assert.match(css, /\.example-thumb img\s*\{[^}]*object-fit:\s*contain/s);
+});
+
+test("chat settings expose direct providers, encrypted keys, and official accounts", async () => {
+  const html = await readFile(join(ROOT, "public", "settings.html"), "utf8");
+  for (const id of [
+    "chatProviderTabs",
+    "chatDirectBase",
+    "chatDirectModel",
+    "chatDirectKey",
+    "chatTestProvider",
+    "chatAccounts",
+    "chatAccountsRefresh",
+  ]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+  for (const provider of ["gemini", "openai", "anthropic", "custom"]) {
+    assert.match(html, new RegExp(`data-provider="${provider}"`));
+  }
+
+  const settings = await readFile(join(ROOT, "public", "settings.js"), "utf8");
+  for (const marker of [
+    "function renderChatProvider(",
+    "function populateChatProviders(",
+    "function testChatProviderConnection(",
+    "function renderChatAccounts(",
+    "function loadChatAccounts(",
+    "function openChatAccountLogin(",
+  ]) {
+    assert.ok(settings.includes(marker), `settings.js should contain ${marker}`);
+  }
+
+  const chat = await readFile(join(ROOT, "chat.mjs"), "utf8");
+  for (const marker of [
+    "gemini: {",
+    "baseUrl: \"https://generativelanguage.googleapis.com/v1beta/openai\"",
+    "protocol: \"anthropic\"",
+    "async function runAnthropic(",
+    "export async function getChatAccountStatuses(",
+    "export async function openAccountLogin(",
+    "export async function testChatProvider(",
+  ]) {
+    assert.ok(chat.includes(marker), `chat.mjs should contain ${marker}`);
+  }
+  assert.match(chat, /apiKeyEnc/);
+  assert.match(chat, /secretBox\.encrypt/);
+
+  const studio = await readFile(join(ROOT, "public", "studio-chat.js"), "utf8");
+  assert.match(studio, /function populateDirectModels\(/);
+  assert.match(studio, /backend: routeIsDirect\(\) \? "direct" : "opencode"/);
+  assert.match(studio, /provider: routeIsDirect\(\) \? state\.route : ""/);
+
+  const server = await readFile(join(ROOT, "server.mjs"), "utf8");
+  assert.match(server, /\/api\/chat\/accounts/);
+  assert.match(server, /\/api\/chat\/accounts\/login/);
+  assert.match(server, /\/api\/chat\/providers\/test/);
 });
 
 test("gallery favorites persist locally and filter the archive", async () => {

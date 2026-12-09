@@ -28,13 +28,11 @@ const els = {
   contextChip: $("contextChip"),
   contextRemove: $("contextRemove"),
   prompt: $("prompt"),
-  backendSwitch: $("backendSwitch"),
   uploadBtn: $("uploadBtn"),
   fileInput: $("fileInput"),
   attachStudio: $("attachStudio"),
-  providerWrap: $("providerWrap"),
-  providerSelect: $("providerSelect"),
-  providerLabel: $("providerLabel"),
+  routeWrap: $("routeWrap"),
+  routeSelect: $("routeSelect"),
   modelWrap: $("modelWrap"),
   modelSelect: $("modelSelect"),
   modelLabel: $("modelLabel"),
@@ -65,7 +63,6 @@ const TRANSLATIONS = window.I18N.create({
     "document.title": "Devill Studio — Chat",
     "document.description": "Local AI chat for Devill Studio, powered by OpenCode or a direct API.",
     brandTagline: "Local 3D assistant",
-    backendTitle: "Chat backend",
     studioOpen: "Open studio",
     chatSettingsLink: "Chat settings",
     refreshChats: "Refresh chats",
@@ -82,16 +79,15 @@ const TRANSLATIONS = window.I18N.create({
     chatEmptyLead: "Ask for a new 3D model, fix a Forma script, or learn how the engine works.",
     uploadBackend: "File attachments are only available with the OpenCode backend.",
     attachStudio: "Studio code",
-    backendLabel: "Chat backend",
     backendDirect: "Direct API",
-    backendLocked: "Start a new chat to switch backends.",
+    backendLocked: "Start a new chat to switch providers.",
     agentBuild: "Build",
     agentPlan: "Plan",
-    directReady: "Direct API ready",
     directMissing: "Direct API not configured",
+    directKeySuffix: " · key needed",
     modelsLoading: "Loading models…",
     noticeOpenCodeMissing: "OpenCode CLI was not found. Install OpenCode or use a direct API.",
-    noticeDirectMissing: "The direct API base URL is not configured yet.",
+    noticeDirectMissing: "The API key for this provider is not set yet. Open Settings → Chat.",
     noticeDirectModel: "Set a direct API model in the composer or in Settings.",
     loadFailed: "Could not load chats: {error}",
     deleteFailed: "Could not delete the chat: {error}",
@@ -102,7 +98,6 @@ const TRANSLATIONS = window.I18N.create({
     "document.title": "Devill Studio — Chat",
     "document.description": "Chat AI lokal untuk Devill Studio, memakai OpenCode atau API langsung.",
     brandTagline: "Asisten 3D lokal",
-    backendTitle: "Backend chat",
     studioOpen: "Buka studio",
     chatSettingsLink: "Pengaturan chat",
     refreshChats: "Muat ulang chat",
@@ -119,16 +114,15 @@ const TRANSLATIONS = window.I18N.create({
     chatEmptyLead: "Minta model 3D baru, perbaiki script Forma, atau tanyakan cara kerja engine.",
     uploadBackend: "Lampiran file hanya tersedia dengan backend OpenCode.",
     attachStudio: "Kode studio",
-    backendLabel: "Backend chat",
     backendDirect: "API langsung",
-    backendLocked: "Mulai chat baru untuk mengganti backend.",
+    backendLocked: "Mulai chat baru untuk mengganti provider.",
     agentBuild: "Build",
     agentPlan: "Plan",
-    directReady: "API langsung siap",
     directMissing: "API langsung belum diatur",
+    directKeySuffix: " · butuh key",
     modelsLoading: "Memuat model…",
     noticeOpenCodeMissing: "OpenCode CLI tidak ditemukan. Pasang OpenCode atau gunakan API langsung.",
-    noticeDirectMissing: "Base URL API langsung belum diatur.",
+    noticeDirectMissing: "API key provider ini belum diatur. Buka Pengaturan → Chat.",
     noticeDirectModel: "Isi model API langsung di composer atau di Pengaturan.",
     loadFailed: "Gagal memuat chat: {error}",
     deleteFailed: "Gagal menghapus chat: {error}",
@@ -152,6 +146,7 @@ const state = {
   streamMessage: null,
   backend: "opencode",
   provider: "",
+  directProvider: "custom",
   model: "",
   agent: "build",
   attachStudio: false,
@@ -265,17 +260,6 @@ function providerLabel(provider) {
     .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-function preferredForProvider(provider) {
-  const items = state.models.filter((model) => model.providerID === provider);
-  if (!items.length) return "";
-  const exact = items.find((model) => model.id === "google/gemini-2.5-flash-lite");
-  if (exact) return exact.id;
-  const flash = items.find((model) => model.free && /flash/i.test(model.modelID || model.id));
-  if (flash) return flash.id;
-  const free = items.find((model) => model.free);
-  return free?.id || items[0].id;
-}
-
 function modelLabel(model) {
   const name = String(model?.name || "").trim();
   if (name) return name;
@@ -294,31 +278,68 @@ function providerForModel(modelId) {
   return prefix;
 }
 
+function directProviders() {
+  const list = state.config?.direct?.providers;
+  return Array.isArray(list) ? list : [];
+}
+
+function directProvider(id = state.directProvider) {
+  return directProviders().find((provider) => provider.id === id) || directProviders()[0] || null;
+}
+
+function directProviderLabel() {
+  return directProvider()?.label || t("backendDirect");
+}
+
 const selectUi = window.ChatCore.createSelectUi("chat-select");
 const { getSelect, selectValue, setSelectOptions, setSelectDisabled, setupSelect, closeSelect } = selectUi;
 const selectControls = selectUi.controls;
 
-function populateProviders(selected) {
-  if (!els.providerSelect) return "";
-  const providers = [];
-  for (const model of state.models) {
-    if (model.providerID && !providers.includes(model.providerID)) providers.push(model.providerID);
+function routeValue() {
+  return state.backend === "direct" ? state.directProvider : "opencode";
+}
+
+function populateRoute(selected) {
+  if (!els.routeSelect) return "opencode";
+  const providers = directProviders();
+  const current =
+    selected === "opencode" || providers.some((provider) => provider.id === selected)
+      ? selected
+      : routeValue();
+  const items = [{ value: "opencode", label: t("backendOpenCode") }];
+  for (const provider of providers) {
+    items.push({
+      value: provider.id,
+      label: `${provider.label}${provider.hasKey ? "" : t("directKeySuffix")}`,
+    });
   }
-  const current = providers.includes(selected) ? selected : providers[0] || "";
-  els.providerWrap.hidden = !providers.length || state.backend !== "opencode";
-  if (!providers.length) {
-    setSelectOptions(getSelect(els.providerSelect), [{ value: "", label: t("modelUnavailable") }], "", true);
-    return "";
-  }
-  const items = providers.map((provider) => ({ value: provider, label: providerLabel(provider) }));
-  setSelectOptions(getSelect(els.providerSelect), items, current, state.busy);
-  els.providerSelect.title = t("providerTitle", { provider: providerLabel(current) });
+  setSelectOptions(getSelect(els.routeSelect), items, current, state.busy);
   return current;
+}
+
+function populateDirectModel(selected) {
+  const provider = directProvider();
+  const models = Array.isArray(provider?.models) ? provider.models : [];
+  const desired = String(selected || provider?.model || "").trim();
+  const valid = models.some((model) => model.id === desired);
+  state.model = valid || desired ? desired : provider?.model || "";
+  els.directModel.value = state.model;
 }
 
 function updateProviderChip() {
   if (!els.providerChip || !els.providerHead) return;
-  const provider = state.backend === "opencode" ? state.provider || providerForModel(state.model) : "";
+  if (state.backend === "direct") {
+    const provider = directProvider();
+    if (!provider) {
+      els.providerChip.hidden = true;
+      return;
+    }
+    els.providerHead.textContent = provider.label;
+    els.providerChip.hidden = false;
+    els.providerChip.title = `${provider.label} · ${state.model || provider.model || ""}`;
+    return;
+  }
+  const provider = state.provider || providerForModel(state.model);
   if (!provider) {
     els.providerChip.hidden = true;
     return;
@@ -336,7 +357,6 @@ function populateModels(selected) {
   const modelControl = getSelect(els.modelSelect);
   if (!state.models.length) {
     state.provider = state.provider || desiredProvider;
-    populateProviders(state.provider);
     setSelectOptions(
       modelControl,
       [{ value: desired, label: desired ? modelLabel({ id: desired }) : t("modelUnavailable") }],
@@ -347,20 +367,15 @@ function populateModels(selected) {
     updateProviderChip();
     return;
   }
-  if (!state.models.some((model) => model.providerID === state.provider)) {
-    state.provider = state.models[0].providerID;
-  }
-  state.provider = populateProviders(state.provider) || state.models[0].providerID;
-  const visible = state.models.filter((model) => model.providerID === state.provider);
-  let current = desired;
-  if (!visible.some((model) => model.id === current)) current = visible[0]?.id || "";
-  const items = visible.map((model) => ({
+  let current = state.models.some((model) => model.id === desired) ? desired : state.models[0]?.id || "";
+  const items = state.models.map((model) => ({
     value: model.id,
     label: `${modelLabel(model)}${model.free ? ` · ${t("free")}` : ""}`,
-    title: `${model.id}${model.context ? ` · ${numberFormat.format(model.context)} ctx` : ""}`,
+    title: `${providerLabel(model.providerID)} · ${model.id}${model.context ? ` · ${numberFormat.format(model.context)} ctx` : ""}`,
   }));
-  setSelectOptions(modelControl, items, current, state.busy || !visible.length);
+  setSelectOptions(modelControl, items, current, state.busy || !items.length);
   state.model = current;
+  state.provider = providerForModel(current) || state.provider;
   updateProviderChip();
 }
 
@@ -377,18 +392,23 @@ function populateAgents(selected) {
 }
 
 function setupSelects() {
-  setupSelect(els.providerSelect, () => {
-    state.provider = selectValue(els.providerSelect);
-    state.model = preferredForProvider(state.provider);
-    populateModels(state.model);
-    updateChrome();
-    updateNotice();
-    if (state.conversation) updateConversation({ model: state.model }).catch(() => {});
+  setupSelect(els.routeSelect, () => {
+    const next = selectValue(els.routeSelect) || "opencode";
+    if (state.conversation && state.messages.length > 0 && next !== routeValue()) {
+      populateRoute(routeValue());
+      showToast(t("backendLocked"), "info", 4200);
+      return;
+    }
+    if (next === "opencode") {
+      setBackend("opencode");
+      return;
+    }
+    state.directProvider = next;
+    setBackend("direct");
   });
   setupSelect(els.modelSelect, () => {
     state.model = selectValue(els.modelSelect);
     state.provider = providerForModel(state.model) || state.provider;
-    populateProviders(state.provider);
     updateChrome();
     updateNotice();
     if (state.conversation) updateConversation({ model: state.model }).catch(() => {});
@@ -413,11 +433,17 @@ async function loadConfig() {
   state.config = data.config;
   state.opencode = data.opencode;
   if (!state.conversation) {
-    state.backend = state.config.backend;
-    state.model = state.config.model || "";
+    state.backend = state.config.backend === "direct" ? "direct" : "opencode";
+    state.directProvider = state.config.direct?.provider || directProviders()[0]?.id || "custom";
+    const provider = directProvider();
+    state.model =
+      state.backend === "direct"
+        ? provider?.model || state.config.direct?.model || ""
+        : state.config.model || "";
     state.agent = state.config.agent || "build";
     state.provider = providerForModel(state.model);
   }
+  populateRoute(routeValue());
   updateBackendStatus();
   updateProviderChip();
 }
@@ -428,12 +454,14 @@ async function loadModels() {
     state.models = Array.isArray(data.models) ? data.models : [];
     state.modelsError = data.error || "";
     if (data.opencode) state.opencode = data.opencode;
-    if (!state.model) state.model = state.config?.model || preferredModel();
-    populateModels(state.model);
+    if (state.backend !== "direct") {
+      if (!state.model) state.model = state.config?.model || preferredModel();
+      populateModels(state.model);
+    }
   } catch (error) {
     state.models = [];
     state.modelsError = error.message;
-    populateModels(state.model);
+    if (state.backend !== "direct") populateModels(state.model);
   }
 }
 
@@ -456,7 +484,15 @@ async function loadConversations() {
 }
 
 function directReady() {
-  return Boolean(state.config?.direct?.baseUrl && (state.model || state.config?.direct?.model));
+  const provider = directProvider();
+  return Boolean(provider?.hasKey && (state.model || provider?.model));
+}
+
+function directStatusLabel() {
+  const provider = directProvider();
+  if (!provider) return t("directMissing");
+  if (!provider.hasKey) return `${provider.label} · ${t("directMissing")}`;
+  return `${provider.label} · ${modelLabel({ id: state.model || provider.model })}`;
 }
 
 function updateBackendStatus() {
@@ -467,9 +503,7 @@ function updateBackendStatus() {
     ? state.opencode?.available
       ? t("openCodeReady", { version: state.opencode.version || "" })
       : t("openCodeMissing")
-    : directReady()
-      ? t("directReady")
-      : t("directMissing");
+    : directStatusLabel();
 }
 
 function updateComposerStatus() {
@@ -478,7 +512,7 @@ function updateComposerStatus() {
       ? t("openCodeReady", { version: state.opencode.version || "" })
       : t("openCodeMissing");
   } else {
-    els.composerStatus.textContent = directReady() ? t("directReady") : t("directMissing");
+    els.composerStatus.textContent = directStatusLabel();
   }
 }
 
@@ -487,9 +521,9 @@ function updateChrome() {
   els.chatTitle.textContent = conv?.title || t("untitledChat");
   els.renameChat.hidden = !conv;
   els.deleteChat.hidden = !conv;
-  const model = state.backend === "direct" ? state.model || state.config?.direct?.model || "" : state.model;
+  const model = state.backend === "direct" ? state.model || directProvider()?.model || "" : state.model;
   const parts = [
-    state.backend === "opencode" ? t("backendOpenCode") : t("backendDirect"),
+    state.backend === "opencode" ? t("backendOpenCode") : directProviderLabel(),
     model ? model.split("/").pop() : "",
     state.backend === "opencode" ? state.agent : "",
   ].filter(Boolean);
@@ -509,10 +543,13 @@ function updateNotice() {
   } else if (state.backend === "opencode" && !state.models.length && state.modelsError) {
     message = t("noticeModelsFailed", { error: state.modelsError });
     showSettings = true;
-  } else if (state.backend === "direct" && !state.config?.direct?.baseUrl) {
+  } else if (state.backend === "direct" && !directProvider()) {
     message = t("noticeDirectMissing");
     showSettings = true;
-  } else if (state.backend === "direct" && !(state.model || state.config?.direct?.model)) {
+  } else if (state.backend === "direct" && !directProvider()?.hasKey) {
+    message = `${directProviderLabel()}: ${t("noticeDirectMissing")}`;
+    showSettings = true;
+  } else if (state.backend === "direct" && !(state.model || directProvider()?.model)) {
     message = t("noticeDirectModel");
     showSettings = true;
   }
@@ -546,16 +583,12 @@ function updateSendState() {
 
 function syncControls() {
   const locked = Boolean(state.conversation && state.messages.length > 0);
-  for (const button of els.backendSwitch.querySelectorAll("button")) {
-    button.disabled = state.busy || locked;
-    button.title = locked ? t("backendLocked") : "";
-  }
   updateSendState();
   els.stopBtn.hidden = !state.busy;
   els.stopBtn.disabled = false;
   els.newChat.disabled = state.busy;
   els.refreshChats.disabled = state.busy;
-  setSelectDisabled(els.providerSelect, state.busy || !state.models.length);
+  setSelectDisabled(els.routeSelect, state.busy || locked);
   setSelectDisabled(els.modelSelect, state.busy || !state.models.length);
   setSelectDisabled(els.agentSelect, state.busy);
   els.directModel.disabled = state.busy;
@@ -771,7 +804,7 @@ function assistantStatus(message) {
     const running = [...(message.tools || [])].reverse().find((tool) => /running|pending/i.test(tool.status));
     if (running) return t("runningTool", { tool: running.name });
     if (message.text) return t("streaming");
-    return t("connecting", { backend: state.backend === "direct" ? t("backendDirect") : t("backendOpenCode") });
+    return t("connecting", { backend: state.backend === "direct" ? directProviderLabel() : t("backendOpenCode") });
   }
   if (message.stopped) return t("stopped");
   return "";
@@ -1171,19 +1204,18 @@ function setBackend(backend, { persist = true } = {}) {
   const next = backend === "direct" ? "direct" : "opencode";
   if (state.conversation && state.messages.length > 0 && next !== state.backend) return;
   state.backend = next;
-  for (const button of els.backendSwitch.querySelectorAll("button")) {
-    const active = button.dataset.backend === state.backend;
-    button.classList.toggle("active", active);
-    button.setAttribute("aria-pressed", String(active));
-  }
+  populateRoute(routeValue());
   const opencodeOnly = state.backend === "opencode";
-  els.providerWrap.hidden = !opencodeOnly;
   els.modelWrap.hidden = !opencodeOnly;
   els.agentWrap.hidden = !opencodeOnly;
   els.directWrap.hidden = opencodeOnly;
 
   if (state.backend === "direct") {
-    state.model = state.model || state.config?.direct?.model || "";
+    const provider = directProvider();
+    const known = Array.isArray(provider?.models)
+      ? provider.models.some((model) => model.id === state.model)
+      : false;
+    if (!known && state.model !== provider?.model) state.model = provider?.model || "";
     els.directModel.value = state.model;
     if (state.attachments.length) {
       clearAttachments();
@@ -1199,7 +1231,11 @@ function setBackend(backend, { persist = true } = {}) {
   updateChrome();
   updateNotice();
   if (persist && state.conversation && state.messages.length === 0) {
-    updateConversation({ backend: state.backend }).catch(() => {});
+    updateConversation({
+      backend: state.backend,
+      provider: state.backend === "direct" ? state.directProvider : "",
+      model: state.model,
+    }).catch(() => {});
   }
 }
 
@@ -1232,6 +1268,7 @@ function setConversation(conversation) {
   state.conversation = conversation;
   state.messages = conversation.messages || [];
   state.backend = conversation.backend === "direct" ? "direct" : "opencode";
+  state.directProvider = directProvider(conversation.provider)?.id || state.directProvider;
   state.model = conversation.model || state.model;
   state.agent = conversation.agent || state.agent;
   state.provider = providerForModel(state.model) || state.provider;
@@ -1239,7 +1276,7 @@ function setConversation(conversation) {
   updateActiveStorage(conversation.id);
   setBackend(state.backend, { persist: false });
   if (state.backend === "direct") {
-    state.model = conversation.model || state.config?.direct?.model || "";
+    state.model = conversation.model || directProvider()?.model || "";
     els.directModel.value = state.model;
   } else {
     populateModels(state.model);
@@ -1259,8 +1296,12 @@ function newChat() {
   state.conversation = null;
   state.messages = [];
   state.streamMessage = null;
-  state.backend = state.config?.backend || "opencode";
-  state.model = state.config?.model || preferredModel();
+  state.backend = state.config?.backend === "direct" ? "direct" : "opencode";
+  state.directProvider = state.config?.direct?.provider || directProviders()[0]?.id || "custom";
+  state.model =
+    state.backend === "direct"
+      ? directProvider()?.model || state.config?.direct?.model || ""
+      : state.config?.model || preferredModel();
   state.agent = state.config?.agent || "build";
   state.provider = providerForModel(state.model) || state.provider;
   state.stickToBottom = true;
@@ -1269,7 +1310,7 @@ function newChat() {
   autoGrow();
   setBackend(state.backend, { persist: false });
   if (state.backend === "direct") {
-    state.model = state.config?.direct?.model || "";
+    state.model = state.config?.direct?.model || directProvider()?.model || "";
     els.directModel.value = state.model;
   } else {
     populateModels(state.model);
@@ -1339,6 +1380,7 @@ async function createConversation() {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       backend: state.backend,
+      provider: state.backend === "direct" ? state.directProvider : "",
       model,
       agent: state.agent,
     }),
@@ -1353,7 +1395,7 @@ async function createConversation() {
 
 function selectedModel() {
   if (state.backend === "direct") {
-    return (els.directModel.value || state.model || state.config?.direct?.model || "").trim();
+    return (els.directModel.value || state.model || directProvider()?.model || "").trim();
   }
   return (selectValue(els.modelSelect) || state.model || "").trim();
 }
@@ -1488,14 +1530,19 @@ async function sendMessage() {
     showToast(t("modelUnavailable"), "error");
     return;
   }
-  if (state.backend === "direct" && !(model || state.config?.direct?.model)) {
+  if (state.backend === "direct" && !(model || directProvider()?.model)) {
     updateNotice();
     showToast(t("noticeDirectModel"), "error");
     return;
   }
-  if (state.backend === "direct" && !state.config?.direct?.baseUrl) {
+  if (state.backend === "direct" && !directProvider()) {
     updateNotice();
     showToast(t("noticeDirectMissing"), "error");
+    return;
+  }
+  if (state.backend === "direct" && !directProvider()?.hasKey) {
+    updateNotice();
+    showToast(`${directProviderLabel()}: ${t("noticeDirectMissing")}`, "error", 5200);
     return;
   }
   const outgoing = state.attachments.map((item) => ({
@@ -1559,6 +1606,7 @@ async function sendMessage() {
         model,
         agent: selectedAgent(),
         backend: state.backend,
+        provider: state.backend === "direct" ? state.directProvider : "",
         attachments: outgoing.map((item) => item.id),
       }),
       signal: controller.signal,
@@ -1656,10 +1704,6 @@ function bindEvents() {
     if (state.conversation) deleteChat(state.conversation.id);
   });
 
-  els.backendSwitch.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-backend]");
-    if (button) setBackend(button.dataset.backend);
-  });
   els.uploadBtn.addEventListener("click", () => els.fileInput.click());
   els.fileInput.addEventListener("change", () => {
     uploadFiles(els.fileInput.files);
@@ -1669,6 +1713,7 @@ function bindEvents() {
     state.model = els.directModel.value.trim();
     updateChrome();
     updateNotice();
+    updateComposerStatus();
   });
   els.directModel.addEventListener("change", () => {
     if (state.conversation && state.model) updateConversation({ model: state.model }).catch(() => {});
@@ -1740,16 +1785,15 @@ async function init() {
       permission: "auto",
       model: "",
       agent: "build",
-      direct: { baseUrl: "", model: "", system: "", hasKey: false, keyHint: "" },
+      direct: { provider: "custom", baseUrl: "", model: "", system: "", hasKey: false, keyHint: "", providers: [] },
     };
   }
 
   await Promise.all([loadModels(), loadAgents()]);
-  if (!state.model) state.model = state.config?.model || preferredModel();
-  populateModels(state.model);
-  populateAgents(state.agent || "build");
-  state.backend = state.config?.backend || "opencode";
+  state.backend = state.config?.backend === "direct" ? "direct" : "opencode";
+  state.directProvider = state.config?.direct?.provider || directProviders()[0]?.id || "custom";
   setBackend(state.backend, { persist: false });
+  populateAgents(state.agent || "build");
   updateChrome();
   updateNotice();
 

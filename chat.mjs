@@ -112,18 +112,116 @@ async function studioPreamble() {
   return parts.join("\n\n");
 }
 
+const DIRECT_PROVIDERS = {
+  gemini: {
+    id: "gemini",
+    label: "Google Gemini",
+    protocol: "openai",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+    model: "gemini-2.5-flash-lite",
+    keyUrl: "https://aistudio.google.com/app/apikey",
+    models: [
+      { id: "gemini-2.5-flash-lite", name: "Gemini 2.5 Flash-Lite" },
+      { id: "gemini-2.5-flash", name: "Gemini 2.5 Flash" },
+      { id: "gemini-2.5-pro", name: "Gemini 2.5 Pro" },
+      { id: "gemini-2.0-flash", name: "Gemini 2.0 Flash" },
+    ],
+  },
+  openai: {
+    id: "openai",
+    label: "OpenAI / Codex",
+    protocol: "openai",
+    baseUrl: "https://api.openai.com/v1",
+    model: "gpt-4o-mini",
+    keyUrl: "https://platform.openai.com/api-keys",
+    models: [
+      { id: "gpt-4o-mini", name: "GPT-4o mini" },
+      { id: "gpt-4o", name: "GPT-4o" },
+      { id: "gpt-4.1-mini", name: "GPT-4.1 mini" },
+      { id: "gpt-4.1", name: "GPT-4.1" },
+    ],
+  },
+  anthropic: {
+    id: "anthropic",
+    label: "Anthropic Claude",
+    protocol: "anthropic",
+    baseUrl: "https://api.anthropic.com/v1",
+    model: "claude-sonnet-4-5",
+    keyUrl: "https://console.anthropic.com/settings/keys",
+    models: [
+      { id: "claude-sonnet-4-5", name: "Claude Sonnet 4.5" },
+      { id: "claude-haiku-4-5", name: "Claude Haiku 4.5" },
+      { id: "claude-opus-4-1", name: "Claude Opus 4.1" },
+    ],
+  },
+  custom: {
+    id: "custom",
+    label: "OpenAI-compatible",
+    protocol: "openai",
+    baseUrl: "",
+    model: "",
+    keyUrl: "",
+    models: [],
+  },
+};
+
+const DIRECT_PROVIDER_IDS = Object.keys(DIRECT_PROVIDERS);
+
+function defaultDirectProviders() {
+  const providers = {};
+  for (const id of DIRECT_PROVIDER_IDS) {
+    const provider = DIRECT_PROVIDERS[id];
+    providers[id] = {
+      baseUrl: provider.baseUrl,
+      model: provider.model,
+      apiKey: "",
+      apiKeyEnc: "",
+    };
+  }
+  return providers;
+}
+
 const DEFAULT_CONFIG = {
   backend: "opencode",
   permission: "auto",
   model: "",
   agent: "build",
   direct: {
-    baseUrl: "https://api.openai.com/v1",
-    model: "",
-    apiKey: "",
+    provider: "custom",
     system: "",
+    providers: defaultDirectProviders(),
   },
 };
+
+function detectDirectProvider(baseUrl) {
+  const value = String(baseUrl || "").toLowerCase();
+  if (value.includes("generativelanguage.googleapis.com")) return "gemini";
+  if (value.includes("api.anthropic.com")) return "anthropic";
+  if (value.includes("api.openai.com")) return "openai";
+  return "custom";
+}
+
+function normalizeDirectProvider(value, baseUrl = "") {
+  const id = String(value || "").trim().toLowerCase();
+  if (Object.hasOwn(DIRECT_PROVIDERS, id)) return id;
+  return detectDirectProvider(baseUrl);
+}
+
+function directProviderPublic(id, config) {
+  const meta = DIRECT_PROVIDERS[id] || DIRECT_PROVIDERS.custom;
+  const entry = config.direct.providers[id] || {};
+  return {
+    id: meta.id,
+    label: meta.label,
+    protocol: meta.protocol,
+    baseUrl: entry.baseUrl || "",
+    model: entry.model || "",
+    models: meta.models,
+    keyUrl: meta.keyUrl,
+    hasKey: Boolean(entry.apiKey || entry.apiKeyEnc),
+    keyHint: entry.apiKey ? `••••${entry.apiKey.slice(-4)}` : "",
+  };
+}
 
 let configCache = null;
 let indexCache = null;
@@ -356,18 +454,21 @@ function queueWrite(task) {
 }
 
 function publicConfig(config) {
-  const key = config.direct.apiKey || "";
+  const activeId = normalizeDirectProvider(config.direct.provider);
+  const active = config.direct.providers[activeId] || {};
   return {
     backend: config.backend,
     permission: config.permission,
     model: config.model,
     agent: config.agent,
     direct: {
-      baseUrl: config.direct.baseUrl,
-      model: config.direct.model,
+      provider: activeId,
+      baseUrl: active.baseUrl || "",
+      model: active.model || "",
       system: config.direct.system,
-      hasKey: Boolean(key),
-      keyHint: key ? `••••${key.slice(-4)}` : "",
+      hasKey: Boolean(active.apiKey || active.apiKeyEnc),
+      keyHint: active.apiKey ? `••••${active.apiKey.slice(-4)}` : "",
+      providers: DIRECT_PROVIDER_IDS.map((id) => directProviderPublic(id, config)),
     },
   };
 }
@@ -375,37 +476,78 @@ function publicConfig(config) {
 function normalizeConfig(raw) {
   const value = raw && typeof raw === "object" ? raw : {};
   const direct = value.direct && typeof value.direct === "object" ? value.direct : {};
+  const legacyProvider = normalizeDirectProvider(direct.provider, direct.baseUrl);
+  const rawProviders =
+    direct.providers && typeof direct.providers === "object" ? direct.providers : {};
+  const providers = {};
+  for (const id of DIRECT_PROVIDER_IDS) {
+    const meta = DIRECT_PROVIDERS[id];
+    const entry =
+      rawProviders[id] && typeof rawProviders[id] === "object" ? rawProviders[id] : {};
+    const legacy = id === legacyProvider ? direct : {};
+    providers[id] = {
+      baseUrl:
+        cleanText(entry.baseUrl, 300).replace(/\/+$/, "") ||
+        cleanText(legacy.baseUrl, 300).replace(/\/+$/, "") ||
+        meta.baseUrl,
+      model: cleanText(entry.model, 160) || cleanText(legacy.model, 160) || meta.model,
+      apiKey:
+        typeof entry.apiKey === "string"
+          ? entry.apiKey.trim().slice(0, 4096)
+          : typeof legacy.apiKey === "string"
+            ? legacy.apiKey.trim().slice(0, 4096)
+            : "",
+      apiKeyEnc: isEncryptedSecret(entry.apiKeyEnc)
+        ? entry.apiKeyEnc
+        : isEncryptedSecret(legacy.apiKeyEnc)
+          ? legacy.apiKeyEnc
+          : "",
+    };
+  }
   return {
     backend: value.backend === "direct" ? "direct" : "opencode",
     permission: ["auto", "confirm", "code"].includes(value.permission) ? value.permission : "auto",
     model: cleanText(value.model, 160),
     agent: cleanText(value.agent, 64) || DEFAULT_CONFIG.agent,
     direct: {
-      baseUrl: cleanText(direct.baseUrl, 300).replace(/\/+$/, ""),
-      model: cleanText(direct.model, 160),
-      apiKey: typeof direct.apiKey === "string" ? direct.apiKey.trim().slice(0, 4096) : "",
-      apiKeyEnc: isEncryptedSecret(direct.apiKeyEnc) ? direct.apiKeyEnc : "",
+      provider: legacyProvider,
       system: typeof direct.system === "string" ? direct.system.trim().slice(0, 8000) : "",
+      providers,
     },
   };
 }
 
 async function writeChatConfig(config) {
-  const plain = config.direct.apiKey || "";
-  const apiKeyEnc = plain ? await secretBox.encrypt(plain) : config.direct.apiKeyEnc || "";
+  const providers = {};
+  for (const id of DIRECT_PROVIDER_IDS) {
+    const entry = config.direct.providers[id] || {};
+    const plain = entry.apiKey || "";
+    const apiKeyEnc = plain ? await secretBox.encrypt(plain) : entry.apiKeyEnc || "";
+    providers[id] = { baseUrl: entry.baseUrl, model: entry.model, apiKeyEnc };
+  }
   await writeJson(CONFIG_FILE, {
     backend: config.backend,
     permission: config.permission,
     model: config.model,
     agent: config.agent,
     direct: {
-      baseUrl: config.direct.baseUrl,
-      model: config.direct.model,
+      provider: config.direct.provider,
       system: config.direct.system,
-      apiKeyEnc,
+      providers,
     },
   });
-  return { ...config, direct: { ...config.direct, apiKeyEnc } };
+  return {
+    ...config,
+    direct: {
+      ...config.direct,
+      providers: Object.fromEntries(
+        DIRECT_PROVIDER_IDS.map((id) => [
+          id,
+          { ...config.direct.providers[id], apiKeyEnc: providers[id].apiKeyEnc },
+        ]),
+      ),
+    },
+  };
 }
 
 async function readChatConfig() {
@@ -413,18 +555,28 @@ async function readChatConfig() {
   const config = normalizeConfig(raw);
   const rawDirect =
     raw && typeof raw === "object" && raw.direct && typeof raw.direct === "object" ? raw.direct : {};
-  const hadPlaintext =
-    typeof rawDirect.apiKey === "string" && rawDirect.apiKey.trim() && !isEncryptedSecret(rawDirect.apiKey);
-  if (config.direct.apiKeyEnc) {
-    try {
-      if (!config.direct.apiKey) config.direct.apiKey = await secretBox.decrypt(config.direct.apiKeyEnc);
-    } catch {
-      // Keep the ciphertext so a later save does not silently drop the key.
-      config.direct.apiKey = "";
+  const rawProviders =
+    rawDirect.providers && typeof rawDirect.providers === "object" ? rawDirect.providers : {};
+  let hadPlaintext =
+    typeof rawDirect.apiKey === "string" &&
+    rawDirect.apiKey.trim() &&
+    !isEncryptedSecret(rawDirect.apiKey);
+  for (const id of DIRECT_PROVIDER_IDS) {
+    const entry = rawProviders[id];
+    if (entry && typeof entry === "object" && typeof entry.apiKey === "string" && entry.apiKey.trim()) {
+      hadPlaintext = true;
+    }
+    const stored = config.direct.providers[id];
+    if (stored.apiKeyEnc) {
+      try {
+        if (!stored.apiKey) stored.apiKey = await secretBox.decrypt(stored.apiKeyEnc);
+      } catch {
+        // Keep the ciphertext so a later save does not silently drop the key.
+        stored.apiKey = "";
+      }
     }
   }
-  if (hadPlaintext && config.direct.apiKey) {
-    config.direct.apiKeyEnc = "";
+  if (hadPlaintext) {
     await writeChatConfig(config);
   }
   return config;
@@ -452,6 +604,15 @@ export async function updateChatConfig(patch) {
   const current = await getChatConfig();
   const input = patch && typeof patch === "object" ? patch : {};
   const directPatch = input.direct && typeof input.direct === "object" ? input.direct : {};
+  const currentProviders = current.direct.providers;
+  const providerId = normalizeDirectProvider(
+    directPatch.provider || current.direct.provider,
+    directPatch.baseUrl || currentProviders[current.direct.provider]?.baseUrl || "",
+  );
+  const target = { ...(currentProviders[providerId] || {}) };
+  if (typeof directPatch.baseUrl === "string") target.baseUrl = directPatch.baseUrl;
+  if (typeof directPatch.model === "string") target.model = directPatch.model;
+
   const next = normalizeConfig({
     ...current,
     backend: input.backend === "direct" ? "direct" : input.backend === "opencode" ? "opencode" : current.backend,
@@ -462,18 +623,18 @@ export async function updateChatConfig(patch) {
     agent: typeof input.agent === "string" ? input.agent : current.agent,
     direct: {
       ...current.direct,
-      baseUrl: typeof directPatch.baseUrl === "string" ? directPatch.baseUrl : current.direct.baseUrl,
-      model: typeof directPatch.model === "string" ? directPatch.model : current.direct.model,
+      provider: providerId,
       system: typeof directPatch.system === "string" ? directPatch.system : current.direct.system,
+      providers: { ...currentProviders, [providerId]: target },
     },
   });
 
   if (typeof directPatch.apiKey === "string" && directPatch.apiKey.trim()) {
-    next.direct.apiKey = directPatch.apiKey.trim().slice(0, 4096);
+    next.direct.providers[providerId].apiKey = directPatch.apiKey.trim().slice(0, 4096);
   }
   if (directPatch.clearKey === true) {
-    next.direct.apiKey = "";
-    next.direct.apiKeyEnc = "";
+    next.direct.providers[providerId].apiKey = "";
+    next.direct.providers[providerId].apiKeyEnc = "";
   }
 
   configCache = await writeChatConfig(next);
@@ -739,6 +900,7 @@ function indexEntry(conv) {
     id: conv.id,
     title: conv.title || "Chat baru",
     backend: conv.backend,
+    provider: conv.provider || "",
     model: conv.model || "",
     created: conv.created,
     updated: conv.updated,
@@ -791,6 +953,7 @@ function normalizeConversation(raw) {
     id: String(raw.id),
     title: cleanText(raw.title, 80) || "Chat baru",
     backend: raw.backend === "direct" ? "direct" : "opencode",
+    provider: Object.hasOwn(DIRECT_PROVIDERS, String(raw.provider || "")) ? String(raw.provider) : "",
     model: cleanText(raw.model, 160),
     agent: cleanText(raw.agent, 64) || "build",
     sessionID: SESSION_ID.test(String(raw.sessionID || "")) ? String(raw.sessionID) : "",
@@ -828,6 +991,7 @@ async function getIndex() {
         id: String(item.id),
         title: cleanText(item.title, 80) || "Chat baru",
         backend: item.backend === "direct" ? "direct" : "opencode",
+        provider: Object.hasOwn(DIRECT_PROVIDERS, String(item.provider || "")) ? String(item.provider) : "",
         model: cleanText(item.model, 160),
         created: String(item.created || nowIso()),
         updated: String(item.updated || item.created || nowIso()),
@@ -869,9 +1033,14 @@ export async function createConversation(input = {}) {
   await mkdir(CHAT_DIR, { recursive: true });
   const config = await getChatConfig();
   const backend = input.backend === "direct" ? "direct" : input.backend === "opencode" ? "opencode" : config.backend;
+  const provider =
+    backend === "direct"
+      ? normalizeDirectProvider(input.provider || config.direct.provider)
+      : "";
+  const providerConfig = backend === "direct" ? config.direct.providers[provider] || {} : {};
   let model = cleanText(input.model, 160);
   if (!model) {
-    if (backend === "direct") model = config.direct.model;
+    if (backend === "direct") model = providerConfig.model || "";
     else {
       try {
         model = config.model || preferredModel(await listModels());
@@ -884,6 +1053,7 @@ export async function createConversation(input = {}) {
     id: `cv_${randomBytes(8).toString("hex")}`,
     title: cleanText(input.title, 80) || "Chat baru",
     backend,
+    provider,
     model,
     agent: cleanText(input.agent, 64) || config.agent || "build",
     sessionID: `ses_forma${randomBytes(10).toString("hex")}`,
@@ -907,8 +1077,12 @@ export async function updateConversation(id, patch = {}) {
   if (typeof patch.title === "string") conv.title = cleanText(patch.title, 80) || conv.title;
   if (typeof patch.model === "string" && patch.model.trim()) conv.model = cleanText(patch.model, 160);
   if (typeof patch.agent === "string" && patch.agent.trim()) conv.agent = cleanText(patch.agent, 64);
+  if (typeof patch.provider === "string" && Object.hasOwn(DIRECT_PROVIDERS, patch.provider)) {
+    conv.provider = patch.provider;
+  }
   if ((patch.backend === "opencode" || patch.backend === "direct") && conv.messages.length === 0) {
     conv.backend = patch.backend;
+    if (patch.backend === "opencode") conv.provider = "";
   }
   await saveConversation(conv);
   return conv;
@@ -1192,22 +1366,32 @@ async function runOpenCode({ res, conv, assistant, run, model, agent, permission
   if (error) assistant.error = error;
 }
 
-async function runDirect({ res, conv, assistant, run, config, model, attachments = [] }) {
+function buildDirectEndpoint(base, protocol) {
+  const suffix = protocol === "anthropic" ? "/messages" : "/chat/completions";
+  try {
+    return new URL(base.endsWith(suffix) ? base : `${base}${suffix}`);
+  } catch {
+    return null;
+  }
+}
+
+async function runDirect({ res, conv, assistant, run, config, providerId, model, attachments = [] }) {
   if (attachments.length) {
     throw new Error("Lampiran file hanya didukung oleh backend OpenCode.");
   }
-  const base = config.direct.baseUrl.replace(/\/+$/, "");
-  if (!base) throw new Error("Base URL API langsung belum diatur di Pengaturan.");
-  if (!model) throw new Error("Model API langsung belum diatur di Pengaturan.");
-
-  let target;
-  try {
-    target = new URL(base.endsWith("/chat/completions") ? base : `${base}/chat/completions`);
-  } catch {
-    throw new Error("Base URL API langsung tidak valid.");
+  const meta = DIRECT_PROVIDERS[providerId] || DIRECT_PROVIDERS.custom;
+  const provider = config.direct.providers[providerId] || {};
+  const base = String(provider.baseUrl || meta.baseUrl || "").replace(/\/+$/, "");
+  if (!base) throw new Error(`Base URL ${meta.label} belum diatur di Pengaturan.`);
+  if (!model) throw new Error(`Model ${meta.label} belum diatur di Pengaturan.`);
+  if (!provider.apiKey) {
+    throw new Error(`API key ${meta.label} belum diatur di Pengaturan → Chat.`);
   }
+
+  const target = buildDirectEndpoint(base, meta.protocol);
+  if (!target) throw new Error(`Base URL ${meta.label} tidak valid.`);
   if (!["http:", "https:"].includes(target.protocol)) {
-    throw new Error("Base URL API langsung harus http atau https.");
+    throw new Error(`Base URL ${meta.label} harus http atau https.`);
   }
 
   const controller = new AbortController();
@@ -1227,18 +1411,40 @@ async function runDirect({ res, conv, assistant, run, config, model, attachments
   }
 
   const system = [await studioPreamble(), config.direct.system].filter(Boolean).join("\n\n");
-  const headers = { "content-type": "application/json", accept: "text/event-stream" };
-  if (config.direct.apiKey) headers.authorization = `Bearer ${config.direct.apiKey}`;
+  if (meta.protocol === "anthropic") {
+    await runAnthropic({
+      res,
+      assistant,
+      run,
+      provider,
+      meta,
+      model,
+      system,
+      history,
+      target,
+      controller,
+    });
+    return;
+  }
+
+  const headers = {
+    "content-type": "application/json",
+    accept: "text/event-stream",
+    authorization: `Bearer ${provider.apiKey}`,
+  };
+
+  const body = {
+    model,
+    messages: [{ role: "system", content: system }, ...history],
+    stream: true,
+  };
+  // Gemini's OpenAI-compatible endpoint rejects unknown stream options.
+  if (providerId !== "gemini") body.stream_options = { include_usage: true };
 
   const response = await fetch(target, {
     method: "POST",
     headers,
-    body: JSON.stringify({
-      model,
-      messages: [{ role: "system", content: system }, ...history],
-      stream: true,
-      stream_options: { include_usage: true },
-    }),
+    body: JSON.stringify(body),
     signal: controller.signal,
   });
 
@@ -1251,7 +1457,7 @@ async function runDirect({ res, conv, assistant, run, config, model, attachments
     } catch {
       // Keep raw text.
     }
-    throw new Error(`API langsung menolak permintaan (HTTP ${response.status}): ${clip(detail, 600)}`);
+    throw new Error(`API ${meta.label} menolak permintaan (HTTP ${response.status}): ${clip(detail, 600)}`);
   }
 
   const type = response.headers.get("content-type") || "";
@@ -1326,6 +1532,389 @@ async function runDirect({ res, conv, assistant, run, config, model, attachments
   }
 }
 
+async function runAnthropic({ res, assistant, run, provider, meta, model, system, history, target, controller }) {
+  const headers = {
+    "content-type": "application/json",
+    accept: "text/event-stream",
+    "x-api-key": provider.apiKey,
+    "anthropic-version": "2023-06-01",
+  };
+  const response = await fetch(target, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      model,
+      max_tokens: 8192,
+      system,
+      messages: history,
+      stream: true,
+    }),
+    signal: controller.signal,
+  });
+
+  if (!response.ok) {
+    const raw = await response.text().catch(() => "");
+    let detail = raw;
+    try {
+      const parsed = JSON.parse(raw);
+      detail = parsed.error?.message || parsed.message || raw;
+    } catch {
+      // Keep raw text.
+    }
+    throw new Error(`API ${meta.label} menolak permintaan (HTTP ${response.status}): ${clip(detail, 600)}`);
+  }
+
+  const type = response.headers.get("content-type") || "";
+  if (!type.includes("text/event-stream")) {
+    const data = await response.json().catch(() => null);
+    const text = Array.isArray(data?.content)
+      ? data.content
+          .filter((block) => block && block.type === "text" && typeof block.text === "string")
+          .map((block) => block.text)
+          .join("")
+      : "";
+    if (text) {
+      assistant.text = text;
+      writeEvent(res, { type: "text", text });
+    }
+    if (data?.usage) {
+      assistant.usage = {
+        input: Number(data.usage.input_tokens) || 0,
+        output: Number(data.usage.output_tokens) || 0,
+        reasoning: 0,
+        cacheRead: Number(data.usage.cache_read_input_tokens) || 0,
+        cacheWrite: Number(data.usage.cache_creation_input_tokens) || 0,
+        cost: 0,
+      };
+      writeEvent(res, { type: "usage", usage: assistant.usage });
+    }
+    return;
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let full = "";
+  let usage = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let index;
+    while ((index = buffer.indexOf("\n")) >= 0) {
+      let line = buffer.slice(0, index).trim();
+      buffer = buffer.slice(index + 1);
+      if (!line.startsWith("data:")) continue;
+      line = line.slice(5).trim();
+      if (!line || line === "[DONE]") continue;
+      let event;
+      try {
+        event = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      if (event.type === "content_block_delta") {
+        const delta = event.delta?.text || "";
+        if (typeof delta === "string" && delta) {
+          full += delta;
+          assistant.text = full;
+          writeEvent(res, { type: "delta", text: delta });
+        }
+      } else if (event.type === "message_start") {
+        usage = {
+          ...(usage || { reasoning: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }),
+          input: Number(event.message?.usage?.input_tokens) || 0,
+          output: Number(event.message?.usage?.output_tokens) || 0,
+          cacheRead: Number(event.message?.usage?.cache_read_input_tokens) || 0,
+          cacheWrite: Number(event.message?.usage?.cache_creation_input_tokens) || 0,
+        };
+      } else if (event.type === "message_delta") {
+        usage = {
+          ...(usage || { input: 0, reasoning: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }),
+          output: Number(event.usage?.output_tokens) || usage?.output || 0,
+        };
+      } else if (event.type === "error") {
+        throw new Error(cleanText(event.error?.message || "Anthropic stream error.", 800));
+      }
+    }
+    if (run.stopped) break;
+  }
+
+  assistant.text = full;
+  if (usage) {
+    assistant.usage = usage;
+    writeEvent(res, { type: "usage", usage });
+  }
+}
+
+export async function testChatProvider(providerId = "") {
+  const config = await getChatConfig();
+  const id = normalizeDirectProvider(providerId || config.direct.provider);
+  const meta = DIRECT_PROVIDERS[id];
+  const provider = config.direct.providers[id] || {};
+  const base = String(provider.baseUrl || meta.baseUrl || "").replace(/\/+$/, "");
+  if (!base) throw new Error(`Base URL ${meta.label} belum diatur.`);
+  if (!provider.apiKey) throw new Error(`API key ${meta.label} belum disimpan.`);
+  const model = provider.model || meta.model;
+  if (!model) throw new Error(`Model ${meta.label} belum diatur.`);
+  const target = buildDirectEndpoint(base, meta.protocol);
+  if (!target) throw new Error(`Base URL ${meta.label} tidak valid.`);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20000);
+  try {
+    let headers;
+    let body;
+    if (meta.protocol === "anthropic") {
+      headers = {
+        "content-type": "application/json",
+        "x-api-key": provider.apiKey,
+        "anthropic-version": "2023-06-01",
+      };
+      body = {
+        model,
+        max_tokens: 1,
+        messages: [{ role: "user", content: "Reply with OK." }],
+      };
+    } else {
+      headers = {
+        "content-type": "application/json",
+        authorization: `Bearer ${provider.apiKey}`,
+      };
+      body = {
+        model,
+        max_tokens: 1,
+        messages: [{ role: "user", content: "Reply with OK." }],
+      };
+    }
+    const response = await fetch(target, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const raw = await response.text().catch(() => "");
+    let data = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      // Keep raw.
+    }
+    if (!response.ok) {
+      const detail = data?.error?.message || data?.message || raw;
+      throw new Error(`HTTP ${response.status}: ${clip(detail, 400)}`);
+    }
+    const reply =
+      data?.choices?.[0]?.message?.content ||
+      data?.content?.filter?.((block) => block?.type === "text").map((block) => block.text).join("") ||
+      "";
+    return {
+      provider: id,
+      label: meta.label,
+      model,
+      reply: clip(typeof reply === "string" ? reply : "", 200),
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function getOpenCodeAuthStatus() {
+  const cli = await resolveOpenCode();
+  if (!cli) {
+    return {
+      available: false,
+      accounts: [],
+      error: "OpenCode CLI tidak ditemukan di PATH.",
+    };
+  }
+  const result = await runCli(cli, ["auth", "list"], 15000);
+  const text = `${result.stdout || ""}\n${result.stderr || ""}`.replace(/\x1b\[[0-9;]*m/g, "");
+  const accounts = [];
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || /^provider\b/i.test(trimmed)) continue;
+    const parts = trimmed.split(/\s{2,}/).filter(Boolean);
+    if (parts.length < 3) continue;
+    accounts.push({
+      provider: cleanText(parts[0], 60),
+      account: cleanText(parts[1], 120),
+      source: cleanText(parts.slice(2).join(" "), 60),
+    });
+  }
+  return {
+    available: true,
+    accounts: accounts.slice(0, 40),
+    error: result.code === 0 ? "" : cleanText(result.stderr || "Gagal membaca akun OpenCode.", 300),
+  };
+}
+
+const ACCOUNT_LOGIN = {
+  opencode: {
+    label: "OpenCode",
+    command: "opencode auth login",
+    probe: "opencode",
+  },
+  claude: {
+    label: "Claude Code",
+    command: "claude auth login",
+    probe: "claude",
+  },
+  codex: {
+    label: "Codex",
+    command: "codex login",
+    probe: "codex",
+  },
+};
+
+function parseClaudeAuth(text) {
+  try {
+    const data = JSON.parse(String(text || "").trim());
+    if (typeof data?.loggedIn !== "boolean") return null;
+    const method = cleanText(data?.authMethod, 40);
+    return {
+      loggedIn: data.loggedIn,
+      method: method && !/^(none|unknown)$/i.test(method) ? method : "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function getClaudeAccountStatus() {
+  const cli = findOnPath("claude");
+  if (!cli) {
+    return {
+      id: "claude",
+      label: "Claude Code",
+      available: false,
+      loggedIn: false,
+      method: "",
+      command: ACCOUNT_LOGIN.claude.command,
+      error: "Claude Code CLI tidak ditemukan.",
+    };
+  }
+  const result = await runCli(cli, ["auth", "status", "--json"], 10000);
+  const parsed = parseClaudeAuth(result.stdout);
+  return {
+    id: "claude",
+    label: "Claude Code",
+    available: true,
+    loggedIn: parsed?.loggedIn === true,
+    method: parsed?.method || "",
+    command: ACCOUNT_LOGIN.claude.command,
+    error: parsed ? "" : cleanText(result.stderr || "Gagal membaca status Claude Code.", 300),
+  };
+}
+
+async function getCodexAccountStatus() {
+  const cli = findOnPath("codex");
+  const authFile = join(homedir(), ".codex", "auth.json");
+  const hasAuth = await exists(authFile);
+  if (!cli) {
+    return {
+      id: "codex",
+      label: "Codex",
+      available: false,
+      loggedIn: hasAuth,
+      method: hasAuth ? "stored" : "",
+      command: ACCOUNT_LOGIN.codex.command,
+      error: hasAuth
+        ? "CLI codex tidak ditemukan; auth tersimpan di ~/.codex/auth.json."
+        : "Codex CLI tidak ditemukan.",
+    };
+  }
+  const result = await runCli(cli, ["login", "status"], 10000);
+  const text = `${result.stdout || ""}\n${result.stderr || ""}`.toLowerCase();
+  return {
+    id: "codex",
+    label: "Codex",
+    available: true,
+    loggedIn: result.code === 0 && !/not logged|signed out|belum/.test(text),
+    method: hasAuth ? "stored" : "",
+    command: ACCOUNT_LOGIN.codex.command,
+    error: result.code === 0 ? "" : cleanText(result.stderr || "Gagal membaca status Codex.", 300),
+  };
+}
+
+async function getAntigravityAccountStatus() {
+  const appData = process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
+  const candidates = [
+    join(appData, "Programs", "Antigravity IDE", "Antigravity IDE.exe"),
+    join(appData, "Programs", "Antigravity", "Antigravity.exe"),
+    join(homedir(), ".gemini", "antigravity"),
+  ];
+  let available = false;
+  for (const candidate of candidates) {
+    if (await exists(candidate)) {
+      available = true;
+      break;
+    }
+  }
+  return {
+    id: "antigravity",
+    label: "Antigravity",
+    available,
+    loggedIn: null,
+    method: "",
+    command: "",
+    error: "",
+    note: "Antigravity tidak menyediakan OAuth/API chat publik. Gunakan integrasi MCP Forma.",
+  };
+}
+
+export async function getChatAccountStatuses() {
+  const [opencode, claude, codex, antigravity] = await Promise.all([
+    getOpenCodeAuthStatus(),
+    getClaudeAccountStatus(),
+    getCodexAccountStatus(),
+    getAntigravityAccountStatus(),
+  ]);
+  return [
+    {
+      id: "opencode",
+      label: "OpenCode",
+      available: opencode.available,
+      loggedIn: opencode.available && opencode.accounts.length > 0,
+      method: opencode.accounts.length ? `${opencode.accounts.length} akun` : "",
+      command: ACCOUNT_LOGIN.opencode.command,
+      error: opencode.error || "",
+      detail: opencode.accounts.map((item) => `${item.provider}: ${item.account}`).join("\n").slice(0, 400),
+    },
+    claude,
+    codex,
+    antigravity,
+  ];
+}
+
+export async function openAccountLogin(id) {
+  const key = String(id || "");
+  const entry = ACCOUNT_LOGIN[key];
+  if (!entry) {
+    throw Object.assign(new Error("Provider login tidak dikenal."), { statusCode: 400 });
+  }
+  if (key === "opencode") {
+    if (!(await resolveOpenCode())) {
+      throw Object.assign(new Error("OpenCode CLI tidak ditemukan di PATH."), { statusCode: 400 });
+    }
+  } else if (!findOnPath(entry.probe)) {
+    throw Object.assign(new Error(`${entry.label} CLI tidak ditemukan di PATH.`), { statusCode: 400 });
+  }
+
+  if (isWindows) {
+    const child = spawn(process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", `start "" cmd.exe /k ${entry.command}`], {
+      cwd: ROOT,
+      detached: true,
+      stdio: "ignore",
+      windowsHide: false,
+    });
+    child.unref();
+    return { id: key, command: entry.command, launched: true };
+  }
+  return { id: key, command: entry.command, launched: false };
+}
+
 export async function streamChat({ req, res, payload }) {
   const message = typeof payload?.message === "string" ? payload.message.trim() : "";
   if (message.length > MESSAGE_LIMIT) {
@@ -1369,6 +1958,12 @@ export async function streamChat({ req, res, payload }) {
   let backend = payload?.backend === "direct" || payload?.backend === "opencode" ? payload.backend : conv.backend;
   if (conv.messages.length === 0 && backend !== conv.backend) conv.backend = backend;
   if (conv.messages.length > 0) backend = conv.backend;
+  const providerId =
+    backend === "direct"
+      ? normalizeDirectProvider(payload?.provider || conv.provider || config.direct.provider)
+      : "";
+  const providerMeta = backend === "direct" ? DIRECT_PROVIDERS[providerId] : null;
+  const providerConfig = backend === "direct" ? config.direct.providers[providerId] || {} : {};
 
   let model = cleanText(payload?.model, 160) || conv.model;
   if (backend === "opencode") {
@@ -1384,12 +1979,20 @@ export async function streamChat({ req, res, payload }) {
       return;
     }
   } else {
-    model = model || config.direct.model;
+    model = model || providerConfig.model || providerMeta.model;
     if (!model) {
       sendJson(res, 400, {
         ok: false,
         code: "model_missing",
-        error: "Model API langsung belum diatur di Pengaturan.",
+        error: `Model ${providerMeta.label} belum diatur di Pengaturan.`,
+      });
+      return;
+    }
+    if (!providerConfig.apiKey) {
+      sendJson(res, 400, {
+        ok: false,
+        code: "key_missing",
+        error: `API key ${providerMeta.label} belum diatur di Pengaturan → Chat.`,
       });
       return;
     }
@@ -1443,6 +2046,7 @@ export async function streamChat({ req, res, payload }) {
     conv.title = cleanText(titleSource, 60) || "Chat baru";
   }
   conv.backend = backend;
+  conv.provider = backend === "direct" ? providerId : "";
   conv.model = model;
   conv.agent = agent;
   if (!conv.sessionID) conv.sessionID = `ses_forma${randomBytes(10).toString("hex")}`;
@@ -1476,6 +2080,7 @@ export async function streamChat({ req, res, payload }) {
     userMessage,
     message: assistant,
     backend,
+    provider: providerId,
     model,
     agent,
     permission: config.permission,
@@ -1518,7 +2123,7 @@ export async function streamChat({ req, res, payload }) {
         files: attachments.map((item) => item.path),
       });
     } else {
-      await runDirect({ res, conv, assistant, run, config, model, attachments });
+      await runDirect({ res, conv, assistant, run, config, providerId, model, attachments });
     }
   } catch (error) {
     if (!run.stopped) {

@@ -487,9 +487,8 @@
 .sc-select-option-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-select-option-check { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
 
-#scProviderWrap,
 #scAgentWrap { flex: 0 0 auto; }
-#scProvider { max-width: 112px; }
+#scRoute { max-width: 140px; }
 #scModelWrap { flex: 1 1 130px; }
 #scModel { width: 100%; max-width: 240px; }
 #scAgent { max-width: 108px; }
@@ -571,7 +570,7 @@
 
 @media (max-width: 1439px) {
   .sc-select-label { display: none; }
-  #scProvider { max-width: 100px; }
+  #scRoute { max-width: 120px; }
   #scModel { max-width: 100%; }
   #scAgent { max-width: 100px; }
 }

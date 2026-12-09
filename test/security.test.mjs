@@ -215,6 +215,47 @@ test("public chat config never returns the API key", async () => {
   assert.equal(res.json.ok, true);
   assert.equal(Object.hasOwn(res.json.config.direct, "apiKey"), false);
   assert.equal(typeof res.json.config.direct.hasKey, "boolean");
+  assert.ok(Array.isArray(res.json.config.direct.providers));
+  assert.deepEqual(
+    res.json.config.direct.providers.map((provider) => provider.id),
+    ["gemini", "openai", "anthropic", "custom"],
+  );
+  for (const provider of res.json.config.direct.providers) {
+    assert.equal(Object.hasOwn(provider, "apiKey"), false);
+    assert.equal(Object.hasOwn(provider, "apiKeyEnc"), false);
+    assert.equal(typeof provider.hasKey, "boolean");
+    assert.ok(Array.isArray(provider.models));
+  }
+  assert.doesNotMatch(res.text, /apiKeyEnc/);
+});
+
+test("chat account status is read-only and rejects unknown logins", async () => {
+  const status = await raw({ path: "/api/chat/accounts" });
+  assert.equal(status.status, 200);
+  assert.equal(status.json.ok, true);
+  assert.ok(Array.isArray(status.json.accounts));
+  for (const account of status.json.accounts) {
+    assert.equal(typeof account.id, "string");
+    assert.equal(typeof account.label, "string");
+    assert.equal(typeof account.available, "boolean");
+  }
+
+  const missingHeader = await raw({
+    method: "POST",
+    path: "/api/chat/accounts/login",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: "gemini" }),
+  });
+  assert.equal(missingHeader.status, 403);
+
+  const unknown = await raw({
+    method: "POST",
+    path: "/api/chat/accounts/login",
+    headers: mutationHeaders(),
+    body: JSON.stringify({ id: "evil-provider" }),
+  });
+  assert.equal(unknown.status, 400);
+  assert.equal(unknown.json.ok, false);
 });
 
 test("concurrent part renders are serialized and use unique files", async () => {

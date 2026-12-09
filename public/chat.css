@@ -745,30 +745,6 @@
 .composer-left { display: flex; align-items: center; gap: 5px; flex: 1 1 auto; flex-wrap: wrap; min-width: 0; }
 .composer-right { display: flex; align-items: center; gap: 5px; flex: 0 0 auto; margin-left: auto; }
 
-.backend-switch {
-  display: inline-flex;
-  gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
-  background: var(--bg-soft);
-}
-.backend-switch button {
-  min-height: 23px;
-  padding: 3px 7px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--faint);
-  font-size: 11px;
-  font-weight: 650;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.backend-switch button:hover { color: var(--text); }
-.backend-switch button.active { background: var(--panel-3); color: var(--accent); }
-.backend-switch button:disabled { opacity: 0.5; cursor: default; }
-
 .chip-btn {
   display: inline-flex;
   align-items: center;
@@ -893,9 +869,9 @@
 .chat-select-option-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-select-option-check { flex: 0 0 auto; color: var(--muted); font-size: 11px; }
 
-#providerWrap,
+#routeWrap,
 #agentWrap { flex: 0 0 auto; }
-#providerSelect { max-width: 112px; }
+#routeSelect { max-width: 150px; }
 #modelWrap { flex: 1 1 150px; }
 #modelSelect { width: 100%; max-width: 220px; }
 #agentSelect { max-width: 110px; }
@@ -978,7 +954,7 @@
 
 @media (max-width: 1439px) {
   .chat-select-label { display: none; }
-  #providerSelect { max-width: 100px; }
+  #routeSelect { max-width: 124px; }
   #modelSelect { max-width: 100%; }
   #agentSelect { max-width: 100px; }
 }
@@ -1018,7 +994,7 @@
   .composer-select input { max-width: 150px; }
   .chat-select { padding: 0 2px 0 5px; gap: 3px; }
   .chat-select-btn { max-width: 96px; padding-right: 16px; }
-  #providerSelect { max-width: 84px; }
+  #routeSelect { max-width: 112px; }
   #modelSelect { max-width: 100%; }
   #agentSelect { max-width: 84px; }
   .chip-btn { padding: 4px 6px; font-size: 11px; }
@@ -1030,7 +1006,6 @@
 @media (max-width: 460px) {
   .chat-page .chat-topbar .lang-switch { display: none; }
   .chat-page .chat-topbar .brand h1 { font-size: 14px; letter-spacing: 0.1em; }
-  .backend-switch button { padding: 3px 6px; font-size: 11px; }
   .composer-select select { max-width: 132px; }
   .composer-select input { max-width: 118px; }
   #attachStudio span { display: none; }
