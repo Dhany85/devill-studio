@@ -1653,7 +1653,19 @@ async function sendMessage() {
   }
 }
 
+function syncViewportHeight() {
+  const height = window.visualViewport?.height || window.innerHeight;
+  if (Number.isFinite(height) && height > 0) {
+    document.documentElement.style.setProperty("--chat-viewport-height", `${Math.round(height)}px`);
+  }
+}
+
 function bindEvents() {
+  syncViewportHeight();
+  window.addEventListener("resize", syncViewportHeight);
+  window.visualViewport?.addEventListener("resize", syncViewportHeight);
+  window.visualViewport?.addEventListener("scroll", syncViewportHeight);
+
   for (const button of langButtons) {
     button.addEventListener("click", () => {
       if (button.dataset.lang === state.lang) return;

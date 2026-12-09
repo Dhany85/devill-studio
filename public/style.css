@@ -33,11 +33,12 @@
 
 [hidden] { display: none !important; }
 
-html { min-height: 100%; }
+html { min-height: 100%; -webkit-text-size-adjust: 100%; }
 
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
@@ -76,7 +77,7 @@ button, select, input, textarea { font: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  max-width: 1680px;
+  max-width: 1920px;
   margin: 0 auto;
   padding: 16px 24px;
   background: rgba(7, 9, 12, 0.76);
@@ -248,7 +249,7 @@ button, select, input, textarea { font: inherit; }
   align-items: stretch;
   gap: 16px;
   width: 100%;
-  max-width: 1680px;
+  max-width: 1920px;
   margin: 0 auto;
   padding: 18px 24px 24px;
 }
@@ -1060,13 +1061,91 @@ select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visi
   pointer-events: none;
 }
 
-.stage:fullscreen {
-  height: 100vh;
+.viewer-panel:fullscreen,
+.viewer-panel.is-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
   width: 100vw;
+  height: 100vh;
+  height: 100dvh;
   margin: 0;
   border: 0;
   border-radius: 0;
   background: #07090c;
+  overflow: hidden;
+}
+
+.viewer-panel:fullscreen .stage,
+.viewer-panel.is-screen .stage {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.viewer-panel:fullscreen .stats,
+.viewer-panel:fullscreen .details,
+.viewer-panel:fullscreen .observation,
+.viewer-panel.is-screen .stats,
+.viewer-panel.is-screen .details,
+.viewer-panel.is-screen .observation { display: none !important; }
+
+.viewer-panel:fullscreen .viewer-head,
+.viewer-panel.is-screen .viewer-head {
+  flex: 0 0 auto;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: max(4px, env(safe-area-inset-top));
+  padding-left: max(13px, env(safe-area-inset-left));
+  padding-right: max(13px, env(safe-area-inset-right));
+}
+
+.viewer-panel:fullscreen .viewer-actions,
+.viewer-panel.is-screen .viewer-actions {
+  width: auto;
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+html.screen-preview,
+body.screen-preview { overflow: hidden; }
+
+/* The layout is a stacking context; lift it so the fixed viewer covers the topbar/footer. */
+body.screen-preview .layout { z-index: 120; }
+
+.viewer-panel:fullscreen .stage-tools,
+.viewer-panel.is-screen .stage-tools {
+  right: calc(max(10px, env(safe-area-inset-right)) + 39px);
+}
+
+.viewer-panel:fullscreen .stage-tools.screen-tools,
+.viewer-panel.is-screen .stage-tools.screen-tools {
+  right: max(10px, env(safe-area-inset-right));
+}
+
+.viewer-panel:fullscreen .stage-meta,
+.viewer-panel.is-screen .stage-meta {
+  left: max(10px, env(safe-area-inset-left));
+}
+
+.viewer-panel:fullscreen .stage-axis,
+.viewer-panel.is-screen .stage-axis {
+  bottom: max(9px, env(safe-area-inset-bottom));
+  left: max(9px, env(safe-area-inset-left));
+}
+
+.viewer-panel:fullscreen .stage[data-tab="render"],
+.viewer-panel.is-screen .stage[data-tab="render"],
+.viewer-panel:fullscreen .stage[data-tab="blueprint"],
+.viewer-panel.is-screen .stage[data-tab="blueprint"] {
+  background: #f2f5f8;
 }
 
 .media {
@@ -1124,7 +1203,7 @@ model-viewer {
 .stage-tools {
   position: absolute;
   top: 10px;
-  right: 10px;
+  right: 49px;
   z-index: 5;
   display: flex;
   gap: 4px;
@@ -1134,6 +1213,8 @@ model-viewer {
   background: rgba(8, 12, 16, 0.62);
   backdrop-filter: blur(6px);
 }
+
+.stage-tools.screen-tools { right: 10px; }
 
 .stage-btn {
   display: inline-flex;
@@ -1344,7 +1425,7 @@ model-viewer {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  max-width: 1680px;
+  max-width: 1920px;
   margin: 0 auto;
   padding: 0 24px 22px;
   color: var(--faint);
@@ -2253,6 +2334,83 @@ model-viewer {
     height: 36px;
     opacity: 1;
   }
+}
+
+/* Modern mobile viewport units keep the studio exactly one screen tall. */
+@supports (height: 100dvh) {
+  @media (min-width: 761px) {
+    body.studio-page { height: 100dvh; }
+  }
+}
+
+/* Phone landscape: keep editor and viewer side by side on short screens. */
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  body.studio-page { height: auto; overflow: auto; }
+  .studio-page .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "editor viewer";
+    padding-top: 8px;
+  }
+  .studio-page .editor-shell { height: clamp(170px, 50vh, 280px); min-height: 0; }
+  .studio-page .editor-panel.long-code .editor-shell { min-height: 0; }
+  .studio-page .stage { flex: 0 0 auto; height: clamp(200px, 62vh, 360px); min-height: 0; }
+  .studio-page .viewer-panel { overflow-y: auto; }
+  .studio-page .studio-chat { height: clamp(280px, 62vh, 420px); }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .layout {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .footer {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 380px) {
+  .layout { padding-left: 8px; padding-right: 8px; }
+  .viewer-head { padding-left: 9px; padding-right: 9px; }
+  .tab { padding: 5px 8px; }
+  .stats { margin-left: 8px; margin-right: 8px; }
+  .stat { padding: 7px 8px; }
+  .panel-head { padding-left: 9px; padding-right: 9px; }
+}
+
+@media (max-width: 760px) {
+  .studio-page .editor-ref {
+    flex: 0 0 auto;
+    min-height: 0;
+    max-height: 58px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    overflow: hidden;
+  }
+  .studio-page .editor-ref-head,
+  .studio-page .editor-ref-foot { display: none; }
+  .studio-page .editor-ref-grid {
+    display: flex;
+    gap: 5px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: thin;
+  }
+  .studio-page .editor-ref-grid button { flex: 0 0 auto; min-height: 30px; }
+}
+
+@media (max-width: 460px) {
+  .topbar { gap: 8px; padding-top: 10px; padding-bottom: 10px; }
+  .top-actions { gap: 4px; }
+  .status-pill { min-height: 30px; padding: 5px 6px; }
+  .status-pill #statusText { display: none; }
+  .top-actions .ghost-btn { min-width: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

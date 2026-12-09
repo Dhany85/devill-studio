@@ -37,7 +37,8 @@
 .chat-page {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: 100vh;
+  height: var(--chat-viewport-height, 100dvh);
   overflow: hidden;
 }
 
@@ -50,7 +51,7 @@
   grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
   width: 100%;
-  max-width: 1680px;
+  max-width: 1920px;
   min-height: 0;
   margin: 0 auto;
   overflow: hidden;
@@ -1014,4 +1015,34 @@
   .message.user .message-body { max-width: 94%; }
   .code-block pre { font-size: 11px; }
   .tool-card summary { padding: 6px 8px; }
+}
+
+@media (max-width: 720px) {
+  .chat-page .chat-topbar {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .chat-head {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .message-scroll {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .composer-wrap {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .chat-page .chat-topbar { padding-top: 7px; padding-bottom: 7px; }
+  .chat-head { padding-top: 7px; padding-bottom: 7px; }
+  .chat-title-wrap .eyebrow { display: none; }
+  .chat-empty { margin-top: 8px; }
+  .chat-empty h2 { font-size: 19px; }
+  .message-scroll { padding-top: 10px; }
+  .composer-wrap { padding-top: 3px; }
 }

@@ -497,6 +497,63 @@ test("render and blueprint tabs expose keyboard-accessible zoom controls", async
   assert.match(css, /\.example-thumb img\s*\{[^}]*object-fit:\s*contain/s);
 });
 
+test("3D, render, and blueprint previews share a fullscreen control with fallback", async () => {
+  const html = await readFile(join(ROOT, "public", "index.html"), "utf8");
+  const screenTools = html.match(/<div id="screenTools"[\s\S]*?<\/div>/)?.[0] || "";
+  const stageTools = html.match(/<div id="stageTools"[\s\S]*?<\/div>/)?.[0] || "";
+  assert.match(screenTools, /id="fullscreen"/, "fullscreen belongs to a tab-independent toolbar");
+  assert.doesNotMatch(stageTools, /id="fullscreen"/, "3D-only toolbar should not own fullscreen");
+
+  const app = await readFile(join(ROOT, "public", "app.js"), "utf8");
+  for (const marker of [
+    "function toggleFullscreen()",
+    "function setScreenPreview(active)",
+    "classList.toggle(\"is-screen\", active)",
+    "document.fullscreenElement === els.viewerPanel",
+    "Promise.race([",
+    "els.screenTools.hidden = !hasModel",
+    "event.key === \"Escape\"",
+    "window.visualViewport?.addEventListener(\"resize\", refreshScreenLayout)",
+  ]) {
+    assert.ok(app.includes(marker), `app.js should contain ${marker}`);
+  }
+
+  const css = await readFile(join(ROOT, "public", "style.css"), "utf8");
+  assert.match(css, /\.viewer-panel:fullscreen,\s*\.viewer-panel\.is-screen \{/);
+  assert.match(css, /\.viewer-panel:fullscreen,[\s\S]*?height: 100dvh;/);
+  assert.match(css, /\.viewer-panel\.is-screen \.stage-tools\.screen-tools \{/);
+  assert.match(css, /\.stage-tools\.screen-tools \{ right: 10px; \}/);
+  assert.match(css, /\.viewer-panel:fullscreen \.stage,[\s\S]*?flex: 1 1 auto;/);
+  assert.match(css, /html\.screen-preview,\s*body\.screen-preview \{ overflow: hidden; \}/);
+});
+
+test("layouts adapt to large desktops and touch viewports", async () => {
+  for (const file of ["index.html", "chat.html", "settings.html", "gallery.html"]) {
+    const html = await readFile(join(ROOT, "public", file), "utf8");
+    assert.match(html, /viewport-fit=cover/, `${file} should respect display cutouts`);
+    assert.match(html, /interactive-widget=resizes-content/, `${file} should resize with the keyboard`);
+  }
+
+  const style = await readFile(join(ROOT, "public", "style.css"), "utf8");
+  assert.match(style, /max-width: 1920px;/);
+  assert.match(style, /@media \(max-width: 380px\)/);
+  assert.match(style, /@media \(min-width: 600px\) and \(max-width: 900px\) and \(max-height: 520px\) and \(orientation: landscape\)/);
+  assert.match(style, /@supports \(height: 100dvh\)/);
+  assert.match(style, /env\(safe-area-inset-bottom\)/);
+
+  const chat = await readFile(join(ROOT, "public", "chat.css"), "utf8");
+  assert.match(chat, /height: var\(--chat-viewport-height, 100dvh\)/);
+  assert.match(chat, /@media \(max-height: 520px\) and \(orientation: landscape\)/);
+
+  const chatScript = await readFile(join(ROOT, "public", "chat.js"), "utf8");
+  assert.match(chatScript, /function syncViewportHeight\(\)/);
+  assert.match(chatScript, /visualViewport\?\.addEventListener\("scroll", syncViewportHeight\)/);
+
+  const pages = await readFile(join(ROOT, "public", "pages.css"), "utf8");
+  assert.match(pages, /max-width: 1920px;/);
+  assert.match(pages, /env\(safe-area-inset-bottom\)/);
+});
+
 test("chat settings expose direct providers, encrypted keys, and official accounts", async () => {
   const html = await readFile(join(ROOT, "public", "settings.html"), "utf8");
   for (const id of [

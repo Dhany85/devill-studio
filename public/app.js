@@ -34,6 +34,8 @@ const els = {
   empty: $("empty"),
   stage: $("stage"),
   stageTools: $("stageTools"),
+  screenTools: $("screenTools"),
+  viewerPanel: document.querySelector(".viewer-panel"),
   zoomTools: $("zoomTools"),
   zoomOut: $("zoomOut"),
   zoomReset: $("zoomReset"),
@@ -1806,6 +1808,7 @@ function showAssembly() {
 function setTab(name) {
   if (name === "blueprint" && !state.files?.svg) name = "render";
   state.activeTab = name;
+  els.stage.dataset.tab = name;
 
   for (const tab of tabs) {
     const selected = tab.dataset.tab === name;
@@ -1823,12 +1826,14 @@ function setTab(name) {
 
   const showStageChrome = hasModel && name === "3d";
   els.stageTools.hidden = !showStageChrome;
+  els.screenTools.hidden = !hasModel;
   els.stageMeta.hidden = !showStageChrome;
   els.stageAxis.hidden = !showStageChrome;
 
   const showZoom = hasModel && (name === "render" || name === "blueprint");
   els.zoomTools.hidden = !showZoom;
   if (showZoom) resetImageZoom();
+  syncFullscreenButton();
 }
 
 function setEmpty(isEmpty) {
@@ -1838,6 +1843,7 @@ function setEmpty(isEmpty) {
     els.render.hidden = true;
     els.blueprint.hidden = true;
     els.stageTools.hidden = true;
+    els.screenTools.hidden = true;
     els.zoomTools.hidden = true;
     els.stageMeta.hidden = true;
     els.stageAxis.hidden = true;
@@ -2202,16 +2208,60 @@ function toggleAutoRotate() {
 }
 
 async function toggleFullscreen() {
-  try {
-    if (document.fullscreenElement) await document.exitFullscreen();
-    else await els.stage.requestFullscreen();
-  } catch (error) {
-    showToast(t("toast.fullscreenFailed", { error: error.message }), "error");
+  if (document.fullscreenElement) {
+    try {
+      await document.exitFullscreen();
+    } catch {
+      // The browser may already be leaving fullscreen.
+    }
+    return;
   }
+
+  if (els.viewerPanel.classList.contains("is-screen")) {
+    setScreenPreview(false);
+    return;
+  }
+
+  if (typeof els.viewerPanel.requestFullscreen !== "function") {
+    setScreenPreview(true);
+    return;
+  }
+
+  try {
+    const request = els.viewerPanel.requestFullscreen();
+    // Swallow late rejections after the timeout wins the race.
+    if (request && typeof request.catch === "function") request.catch(() => {});
+    await Promise.race([
+      request,
+      new Promise((resolve) => setTimeout(resolve, 900)),
+    ]);
+  } catch {
+    // Embedded frames and older Android browsers can reject the Fullscreen API.
+  }
+
+  // Some embedded browsers resolve without entering fullscreen or never settle.
+  if (document.fullscreenElement !== els.viewerPanel) setScreenPreview(true);
+}
+
+function setScreenPreview(active) {
+  els.viewerPanel.classList.toggle("is-screen", active);
+  document.documentElement.classList.toggle("screen-preview", active);
+  document.body.classList.toggle("screen-preview", active);
+  refreshScreenLayout();
+}
+
+function isScreenPreview() {
+  return document.fullscreenElement === els.viewerPanel || els.viewerPanel.classList.contains("is-screen");
+}
+
+function refreshScreenLayout() {
+  syncFullscreenButton();
+  clampImagePan();
+  applyImageZoom();
 }
 
 function syncFullscreenButton() {
-  const active = document.fullscreenElement === els.stage;
+  const active = isScreenPreview();
   const label = t(active ? "exitFullscreen" : "fullscreen");
   els.fullscreen.classList.toggle("active", active);
   els.fullscreen.setAttribute("aria-pressed", String(active));
@@ -3213,8 +3263,22 @@ function bindEvents() {
     });
   }
 
-  document.addEventListener("fullscreenchange", syncFullscreenButton);
+  document.addEventListener("fullscreenchange", () => {
+    if (document.fullscreenElement && els.viewerPanel.classList.contains("is-screen")) {
+      setScreenPreview(false);
+    }
+    refreshScreenLayout();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && els.viewerPanel.classList.contains("is-screen")) {
+      event.preventDefault();
+      setScreenPreview(false);
+    }
+  });
   window.addEventListener("resize", applySettingsEmbedHeight);
+  window.addEventListener("resize", refreshScreenLayout);
+  window.addEventListener("orientationchange", refreshScreenLayout);
+  window.visualViewport?.addEventListener("resize", refreshScreenLayout);
   els.viewer.addEventListener("load", () => {
     applyViewerMaterial();
     applyViewCamera();

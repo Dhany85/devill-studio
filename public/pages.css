@@ -21,7 +21,7 @@ a.brand:hover { text-decoration: none; }
 .page-main {
   position: relative;
   z-index: 2;
-  max-width: 1680px;
+  max-width: 1920px;
   margin: 0 auto;
   padding: 30px 24px 52px;
 }
@@ -133,7 +133,9 @@ a.brand:hover { text-decoration: none; }
 .icon-btn svg { width: 13px; height: 13px; }
 
 @media (max-width: 720px) {
-  .page-main { padding: 20px 14px 36px; }
+  .page-main {
+    padding: 20px max(14px, env(safe-area-inset-left)) max(36px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-right));
+  }
   .page-head { align-items: flex-start; flex-direction: column; gap: 12px; }
   .page-head h1 { font-size: 24px; }
   .page-head p { font-size: 12px; }
