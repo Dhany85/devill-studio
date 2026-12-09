@@ -6,6 +6,7 @@ import { homedir } from "node:os";
 import { dirname, extname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getSpec } from "./forma/lib/index.mjs";
+import { createSecretBox, isEncryptedSecret } from "./secrets.mjs";
 
 const ROOT = fileURLToPath(new URL(".", import.meta.url));
 const DATA_DIR = join(ROOT, "data");
@@ -13,6 +14,7 @@ const CHAT_DIR = join(DATA_DIR, "chats");
 const CHAT_UPLOAD_DIR = join(DATA_DIR, "chat", "uploads");
 const INDEX_FILE = join(CHAT_DIR, "index.json");
 const CONFIG_FILE = join(DATA_DIR, "chat-config.json");
+const SECRET_KEY_FILE = join(DATA_DIR, "chat-key");
 const CONVERSATION_LIMIT = 60;
 const MESSAGE_LIMIT = 24000;
 const CONTEXT_LIMIT = 120000;
@@ -157,6 +159,31 @@ async function ensureDataPrivacy() {
 }
 
 await ensureDataPrivacy();
+
+async function secureSecretFile(file) {
+  try {
+    await chmod(file, 0o600);
+  } catch {
+    // POSIX mode is best-effort; Windows uses ACLs instead.
+  }
+  if (isWindows && process.env.USERNAME) {
+    await new Promise((resolvePromise) => {
+      try {
+        const child = spawn(
+          "icacls",
+          [file, "/inheritance:r", "/grant:r", `${process.env.USERNAME}:F`, "/Q"],
+          { windowsHide: true, stdio: "ignore" },
+        );
+        child.on("error", resolvePromise);
+        child.on("close", resolvePromise);
+      } catch {
+        resolvePromise();
+      }
+    });
+  }
+}
+
+const secretBox = createSecretBox({ keyFile: SECRET_KEY_FILE, secureFile: secureSecretFile });
 
 function nowIso() {
   return new Date().toISOString();
@@ -349,14 +376,62 @@ function normalizeConfig(raw) {
       baseUrl: cleanText(direct.baseUrl, 300).replace(/\/+$/, ""),
       model: cleanText(direct.model, 160),
       apiKey: typeof direct.apiKey === "string" ? direct.apiKey.trim().slice(0, 4096) : "",
+      apiKeyEnc: isEncryptedSecret(direct.apiKeyEnc) ? direct.apiKeyEnc : "",
       system: typeof direct.system === "string" ? direct.system.trim().slice(0, 8000) : "",
     },
   };
 }
 
+async function writeChatConfig(config) {
+  const plain = config.direct.apiKey || "";
+  const apiKeyEnc = plain ? await secretBox.encrypt(plain) : config.direct.apiKeyEnc || "";
+  await writeJson(CONFIG_FILE, {
+    backend: config.backend,
+    permission: config.permission,
+    model: config.model,
+    agent: config.agent,
+    direct: {
+      baseUrl: config.direct.baseUrl,
+      model: config.direct.model,
+      system: config.direct.system,
+      apiKeyEnc,
+    },
+  });
+  return { ...config, direct: { ...config.direct, apiKeyEnc } };
+}
+
+async function readChatConfig() {
+  const raw = await readJson(CONFIG_FILE, DEFAULT_CONFIG);
+  const config = normalizeConfig(raw);
+  const rawDirect =
+    raw && typeof raw === "object" && raw.direct && typeof raw.direct === "object" ? raw.direct : {};
+  const hadPlaintext =
+    typeof rawDirect.apiKey === "string" && rawDirect.apiKey.trim() && !isEncryptedSecret(rawDirect.apiKey);
+  if (config.direct.apiKeyEnc) {
+    try {
+      if (!config.direct.apiKey) config.direct.apiKey = await secretBox.decrypt(config.direct.apiKeyEnc);
+    } catch {
+      // Keep the ciphertext so a later save does not silently drop the key.
+      config.direct.apiKey = "";
+    }
+  }
+  if (hadPlaintext && config.direct.apiKey) {
+    config.direct.apiKeyEnc = "";
+    await writeChatConfig(config);
+  }
+  return config;
+}
+
+let configPromise = null;
+
 export async function getChatConfig() {
   if (!configCache) {
-    configCache = normalizeConfig(await readJson(CONFIG_FILE, DEFAULT_CONFIG));
+    if (!configPromise) {
+      configPromise = readChatConfig().finally(() => {
+        configPromise = null;
+      });
+    }
+    configCache = await configPromise;
   }
   return configCache;
 }
@@ -388,11 +463,13 @@ export async function updateChatConfig(patch) {
   if (typeof directPatch.apiKey === "string" && directPatch.apiKey.trim()) {
     next.direct.apiKey = directPatch.apiKey.trim().slice(0, 4096);
   }
-  if (directPatch.clearKey === true) next.direct.apiKey = "";
+  if (directPatch.clearKey === true) {
+    next.direct.apiKey = "";
+    next.direct.apiKeyEnc = "";
+  }
 
-  configCache = next;
-  await writeJson(CONFIG_FILE, next);
-  return publicConfig(next);
+  configCache = await writeChatConfig(next);
+  return publicConfig(configCache);
 }
 
 /* ---------- OpenCode discovery ---------- */

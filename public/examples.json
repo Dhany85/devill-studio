@@ -58,5 +58,245 @@
     "description": "Two named parts exported together as one watertight GLB scene.",
     "description_id": "Dua part bernama yang diekspor bersama sebagai satu scene GLB watertight.",
     "code": "base = box(4, 2, 0.4)\n  | bevel(\"vertical\", 0.05)\n  | cut(cyl(0.45, 1))\nboss = cyl(0.28, 1.2)\n  | move(1.2, 0.5, 0.8)"
+  },
+  {
+    "key": "l-bracket",
+    "label": "L-bracket",
+    "label_id": "Braket L",
+    "tag": "Bracket · 1 part",
+    "tag_id": "Braket · 1 part",
+    "description": "Right-angle mounting bracket with four through holes and softened edges.",
+    "description_id": "Braket pemasangan siku dengan empat lubang tembus dan tepi yang dilembutkan.",
+    "code": "bracket = box(3, 2.4, 0.3, z0=0)\n  | add(box(0.3, 2.4, 2.4, at=(1.35, 0, 1.2)))\n  | bevel(\"vertical\", 0.04)\n  | cut(cyl(0.18, 0.8, axis=x), at=[(1.35, -0.7, 1.6), (1.35, 0.7, 1.6)])\n  | cut(cyl(0.18, 0.8), at=[(-0.8, -0.7, 0.15), (-0.8, 0.7, 0.15)])\n  | mat(\"powder_coat\", color=(0.32, 0.38, 0.44), metallic=0.4, roughness=0.55)"
+  },
+  {
+    "key": "corner-brace",
+    "label": "Corner brace",
+    "label_id": "Braket sudut",
+    "tag": "Extrude · 1 part",
+    "tag_id": "Ekstrusi · 1 part",
+    "description": "L-shaped plate built with extrude2d, with two fixing holes and a beveled outline.",
+    "description_id": "Pelat berbentuk L dari extrude2d, dengan dua lubang pengikat dan outline ber-bevel.",
+    "code": "brace = extrude2d([(0,0), (2.4,0), (2.4,0.35), (0.35,0.35), (0.35,2.4), (0,2.4)], 0, 0.5)\n  | bevel(\"vertical\", 0.04)\n  | cut(cyl(0.14, 1), at=[(1.5, 0.17, 0.25), (0.17, 1.5, 0.25)])\n  | mat(\"galvanized\", color=(0.62, 0.66, 0.7), metallic=0.75, roughness=0.45)"
+  },
+  {
+    "key": "spur-gear",
+    "label": "Spur gear",
+    "label_id": "Gear lurus",
+    "tag": "Gear · 1 part",
+    "tag_id": "Gear · 1 part",
+    "description": "Parametric 20-tooth involute spur gear with a central bore.",
+    "description_id": "Gear lurus involute 20 gigi parametrik dengan lubang tengah.",
+    "code": "gear20 = gear(20, module=0.15, h=0.5, bore=0.35, z0=0)\n  | mat(\"steel\", color=(0.62, 0.68, 0.76), metallic=0.9, roughness=0.25)"
+  },
+  {
+    "key": "gear-pair",
+    "label": "Gear pair",
+    "label_id": "Pasangan gear",
+    "tag": "Gear pair · 2 part",
+    "tag_id": "Pasangan gear · 2 part",
+    "description": "Meshing 12-tooth pinion and 24-tooth wheel with correct center distance.",
+    "description_id": "Pinion 12 gigi dan roda 24 gigi yang saling bertaut dengan jarak pusat yang tepat.",
+    "code": "units(\"mm\")\nm = 2.0\nz1 = 12\nz2 = 24\nh = 8\ncd = m * (z1 + z2) / 2\npinion = gear(z1, module=m, h=h, bore=3, z0=0)\n  | mat(\"steel\", color=(0.62, 0.68, 0.76), metallic=0.9, roughness=0.25)\nwheel = gear(z2, module=m, h=h, bore=4, z0=0)\n  | rot(0, 0, 180 / z2)\n  | move(cd, 0, 0)\n  | mat(\"brass\", color=(0.82, 0.66, 0.28), metallic=0.88, roughness=0.28)"
+  },
+  {
+    "key": "timing-pulley",
+    "label": "Timing pulley",
+    "label_id": "Pulley timing",
+    "tag": "Pulley · 1 part",
+    "tag_id": "Pulley · 1 part",
+    "description": "Flanged pulley turned from a lathe profile, with a bore and set screw.",
+    "description_id": "Pulley berflange dari profil bubut, dengan lubang poros dan sekrup pengunci.",
+    "code": "pulley = revolve([(0,0), (0.9,0), (0.9,0.12), (1.0,0.12), (1.0,0.55), (0.9,0.55), (0.9,0.7), (0,0.7)])\n  | cut(cyl(0.25, 2), at=(0, 0, 0.35))\n  | cut(cyl(0.06, 2, axis=x), at=(0, 0, 0.35))\n  | mat(\"aluminum\", color=(0.72, 0.76, 0.8), metallic=0.85, roughness=0.3)"
+  },
+  {
+    "key": "hex-bolt",
+    "label": "Threaded hex bolt",
+    "label_id": "Baut hex berulir",
+    "tag": "Fastener · 1 part",
+    "tag_id": "Pengikat · 1 part",
+    "description": "Hex head joined to a helical thread, ready for printing or rendering.",
+    "description_id": "Kepala hex yang disatukan dengan ulir heliks, siap cetak atau render.",
+    "code": "_head = cyl(0.7, 0.4, segs=6, z0=0)\n_shank = thread(0.32, 0.42, 0.16, 6) | align_z0(0.38)\nbolt = _head | add(_shank)\n  | mat(\"titanium\", color=(0.74, 0.78, 0.84), metallic=0.92, roughness=0.22)"
+  },
+  {
+    "key": "threaded-rod",
+    "label": "Threaded rod",
+    "label_id": "Batang berulir",
+    "tag": "Rod · 1 part",
+    "tag_id": "Batang · 1 part",
+    "description": "Long helical thread generated parametrically with pitch and turn count.",
+    "description_id": "Ulir heliks panjang yang dibuat parametrik dari pitch dan jumlah putaran.",
+    "code": "rod = thread(0.18, 0.24, 0.12, 14)\n  | align_z0(0)\n  | mat(\"stainless\", color=(0.7, 0.74, 0.8), metallic=0.95, roughness=0.2)"
+  },
+  {
+    "key": "pipe-clamp",
+    "label": "Pipe clamp",
+    "label_id": "Klem pipa",
+    "tag": "Clamp · 1 part",
+    "tag_id": "Klem · 1 part",
+    "description": "Split ring clamp with a screw tab, cut from a hollow pipe.",
+    "description_id": "Klem cincin terbelah dengan tab sekrup, dipotong dari pipa berongga.",
+    "code": "clamp = pipe(0.6, 0.45, 0.55)\n  | cut(box(0.35, 1.3, 0.8), at=(-0.55, 0, 0))\n  | add(box(0.8, 0.9, 0.18, at=(0.8, 0, 0)))\n  | cut(cyl(0.08, 1, axis=y), at=(0.8, 0, 0))\n  | mat(\"nylon\", color=(0.16, 0.2, 0.24), metallic=0.05, roughness=0.75)"
+  },
+  {
+    "key": "motor-mount",
+    "label": "Motor mount",
+    "label_id": "Dudukan motor",
+    "tag": "Mount · 1 part",
+    "tag_id": "Dudukan · 1 part",
+    "description": "Square base with a raised bearing boss and four corner fixing holes.",
+    "description_id": "Basis persegi dengan boss bantalan menonjol dan empat lubang pengikat di sudut.",
+    "code": "mount = box(3, 3, 0.3, z0=0)\n  | bevel(\"vertical\", 0.06)\n  | cut(cyl(0.22, 0.8), at=[(-1.1,-1.1,0.15), (-1.1,1.1,0.15), (1.1,-1.1,0.15), (1.1,1.1,0.15)])\n  | add(pipe(0.75, 0.5, 0.9) | move(0, 0, 0.75))\n  | mat(\"cast_iron\", color=(0.28, 0.32, 0.36), metallic=0.8, roughness=0.5)"
+  },
+  {
+    "key": "shaft-coupling",
+    "label": "Shaft coupling",
+    "label_id": "Kopling poros",
+    "tag": "Coupling · 1 part",
+    "tag_id": "Kopling · 1 part",
+    "description": "Split clamp coupling with a through bore and two cross clamp screws.",
+    "description_id": "Kopling penjepit terbelah dengan lubang poros tembus dan dua sekrup penjepit silang.",
+    "code": "coupling = cyl(0.6, 1.6)\n  | bevel(\"top_rim\", 0.03)\n  | bevel(\"bottom_rim\", 0.03)\n  | cut(cyl(0.3, 2))\n  | cut(box(0.12, 1.4, 1.0))\n  | cut(cyl(0.07, 0.8, axis=x), at=[(0, 0, 0.55), (0, 0, -0.55)])\n  | mat(\"black_oxide\", color=(0.18, 0.2, 0.23), metallic=0.7, roughness=0.4)"
+  },
+  {
+    "key": "enclosure-ports",
+    "label": "Enclosure with ports",
+    "label_id": "Enclosure berport",
+    "tag": "Enclosure · 1 part",
+    "tag_id": "Enclosure · 1 part",
+    "description": "Hollow case with USB, power jack, and side vent cutouts already placed.",
+    "description_id": "Casing berongga dengan potongan USB, jack daya, dan ventilasi samping yang sudah ditempatkan.",
+    "code": "case = box(4, 3, 1.2, z0=0)\n  | bevel(\"vertical\", 0.08)\n  | shell(0.1, open_top=true)\n  | cut(box(0.7, 0.5, 0.32), at=(0.7, -1.5, 0.6))\n  | cut(box(0.5, 0.6, 0.35), at=(-2, 0.6, 0.55))\n  | cut(box(0.5, 0.12, 0.45), at=[(2, -1, 0.7), (2, 0, 0.7), (2, 1, 0.7)])\n  | mat(\"anodized\", color=(0.2, 0.5, 0.58), metallic=0.7, roughness=0.35)"
+  },
+  {
+    "key": "pi-case",
+    "label": "SBC case",
+    "label_id": "Casing SBC",
+    "tag": "Case · 2 part",
+    "tag_id": "Casing · 2 part",
+    "description": "Two-part single-board computer case with port cutouts and a vented lid.",
+    "description_id": "Casing komputer papan tunggal dua bagian dengan potongan port dan tutup berventilasi.",
+    "code": "base = box(3.4, 2.4, 0.7, z0=0)\n  | bevel(\"vertical\", 0.1)\n  | shell(0.12, open_top=true)\n  | cut(box(0.5, 0.3, 0.3), at=(1.7, -0.7, 0.3))\n  | cut(cyl(0.18, 0.5, axis=y), at=[(-0.9, -1.2, 0.3), (0.9, -1.2, 0.3)])\n  | mat(\"abs\", color=(0.22, 0.24, 0.28), metallic=0.0, roughness=0.65)\nlid = box(3.4, 2.4, 0.16, z0=0.7)\n  | bevel(\"vertical\", 0.06)\n  | cut(box(0.7, 0.18, 0.3), at=(0, 0.3, 0.78))\n  | mat(\"abs\", color=(0.22, 0.24, 0.28), metallic=0.0, roughness=0.65)"
+  },
+  {
+    "key": "phone-stand",
+    "label": "Phone stand",
+    "label_id": "Penyangga ponsel",
+    "tag": "Stand · 3 part",
+    "tag_id": "Penyangga · 3 part",
+    "description": "Angled desk stand with a retaining lip, split into three printable parts.",
+    "description_id": "Penyangga meja bersudut dengan bibir penahan, terbagi menjadi tiga bagian yang bisa dicetak.",
+    "code": "base = box(2.6, 1.8, 0.18, z0=0)\n  | bevel(\"vertical\", 0.08)\n  | mat(\"walnut\", color=(0.42, 0.26, 0.16), metallic=0.0, roughness=0.6)\nback = box(2.6, 0.18, 2.2)\n  | rot(-20, 0, 0)\n  | move(0, 0.55, 1.15)\n  | mat(\"walnut\", color=(0.42, 0.26, 0.16), metallic=0.0, roughness=0.6)\nlip = box(2.6, 0.22, 0.3, at=(0, -0.78, 0.24))\n  | mat(\"walnut\", color=(0.42, 0.26, 0.16), metallic=0.0, roughness=0.6)"
+  },
+  {
+    "key": "wall-hook",
+    "label": "Wall hook",
+    "label_id": "Pengait dinding",
+    "tag": "Hook · 1 part",
+    "tag_id": "Pengait · 1 part",
+    "description": "Wall plate with a swept hook, joined into one watertight part.",
+    "description_id": "Pelat dinding dengan pengait hasil sweep, disatukan menjadi satu part watertight.",
+    "code": "_plate = box(1.2, 0.16, 1.2, z0=0)\n  | bevel(\"vertical\", 0.04)\n  | cut(cyl(0.08, 0.4, axis=y), at=[(0, 0.08, 0.9), (0, 0.08, 0.3)])\n_hook = tube([(0, 0, 0.4), (0, -0.45, 0.4), (0, -0.58, 0.48), (0, -0.6, 0.62), (0, -0.6, 0.8)], r=0.07)\nhook = _hook | add(_plate)\n  | mat(\"brass\", color=(0.85, 0.68, 0.3), metallic=0.9, roughness=0.3)"
+  },
+  {
+    "key": "vase",
+    "label": "Ceramic vase",
+    "label_id": "Vas keramik",
+    "tag": "Vase · 1 part",
+    "tag_id": "Vas · 1 part",
+    "description": "Lathe-turned vase profile, hollowed with a thin shell and open rim.",
+    "description_id": "Profil vas hasil bubut, dikosongkan dengan cangkang tipis dan rim terbuka.",
+    "code": "vase = revolve([(0.7,0), (1.0,0.2), (1.15,0.9), (0.95,1.8), (0.62,2.6), (0.66,3.1), (0.5,3.3), (0,3.3)])\n  | shell(0.06, open_top=true)\n  | bevel(\"top_rim\", 0.02)\n  | mat(\"ceramic\", color=(0.88, 0.86, 0.8), metallic=0.0, roughness=0.4)"
+  },
+  {
+    "key": "twisted-vase",
+    "label": "Twisted vase",
+    "label_id": "Vas terpilin",
+    "tag": "Vase · 1 part",
+    "tag_id": "Vas · 1 part",
+    "description": "Hollow vase with a twist deformation applied to the whole shell.",
+    "description_id": "Vas berongga dengan deformasi twist pada seluruh cangkang.",
+    "code": "vase = revolve([(0.6,0), (0.95,0.2), (1.05,0.9), (0.85,1.8), (0.55,2.6), (0.6,3.0), (0.45,3.2), (0,3.2)])\n  | shell(0.06, open_top=true)\n  | deform(\"twist\", axis=z, angle=110, subdivs=20)\n  | mat(\"glazed_teal\", color=(0.18, 0.56, 0.6), metallic=0.0, roughness=0.35)"
+  },
+  {
+    "key": "mug",
+    "label": "Ceramic mug",
+    "label_id": "Mug keramik",
+    "tag": "Mug · 1 part",
+    "tag_id": "Mug · 1 part",
+    "description": "Open-top mug body joined to an arc handle, one watertight mesh.",
+    "description_id": "Badan mug terbuka yang disatukan dengan pegangan busur, satu mesh watertight.",
+    "code": "_body = cyl(0.5, 1.0, segs=48, z0=0)\n  | shell(0.06, open_top=true)\n_handle = arc_tube(center=(0.5, 0, 0.5), rx=0.28, rz=0.3, start=-80, end=80, r=0.06)\nmug = _body | add(_handle)\n  | mat(\"ceramic\", color=(0.82, 0.42, 0.3), metallic=0.0, roughness=0.55)"
+  },
+  {
+    "key": "bottle",
+    "label": "Sport bottle",
+    "label_id": "Botol olahraga",
+    "tag": "Bottle · 1 part",
+    "tag_id": "Botol · 1 part",
+    "description": "Revolved bottle body with a narrow neck, hollowed and open at the top.",
+    "description_id": "Badan botol hasil putar dengan leher sempit, berongga dan terbuka di bagian atas.",
+    "code": "bottle = revolve([(0,0), (0.9,0), (0.95,0.25), (0.9,1.5), (0.6,2.1), (0.35,2.35), (0.35,2.7), (0,2.7)])\n  | shell(0.05, open_top=true)\n  | bevel(\"top_rim\", 0.02)\n  | mat(\"enamel\", color=(0.2, 0.52, 0.5), metallic=0.1, roughness=0.3)"
+  },
+  {
+    "key": "bowl",
+    "label": "Stoneware bowl",
+    "label_id": "Mangkuk stoneware",
+    "tag": "Bowl · 1 part",
+    "tag_id": "Mangkuk · 1 part",
+    "description": "Deep bowl made from a closed wall profile, with a rolled rim.",
+    "description_id": "Mangkuk dalam dari profil dinding tertutup, dengan rim yang digulung.",
+    "code": "bowl = revolve([(0,0), (0.55,0), (0.9,0.25), (1.25,0.9), (1.3,1.2), (1.2,1.2), (1.12,1.05), (0.9,0.55), (0.6,0.22), (0,0.22)])\n  | mat(\"stoneware\", color=(0.3, 0.42, 0.38), metallic=0.0, roughness=0.5)"
+  },
+  {
+    "key": "nameplate",
+    "label": "Nameplate",
+    "label_id": "Papan nama",
+    "tag": "Sign · 1 part",
+    "tag_id": "Papan · 1 part",
+    "description": "Wooden plaque with raised text3d lettering and a small display base.",
+    "description_id": "Papan kayu dengan huruf text3d timbul dan basis display kecil.",
+    "code": "_board = box(4, 1.4, 0.2, z0=0)\n  | bevel(\"vertical\", 0.05)\n  | mat(\"walnut\", color=(0.3, 0.2, 0.12), metallic=0.0, roughness=0.55)\n_letters = text3d(\"FORMA\", height=0.5, depth=0.14)\n  | align(\"x\", \"center\", 0)\n  | align(\"y\", \"center\", 0)\n  | align_z0(0.18)\n  | mat(\"brass\", color=(0.85, 0.68, 0.3), metallic=0.9, roughness=0.3)\nnameplate = _board | add(_letters)"
+  },
+  {
+    "key": "desk-organizer",
+    "label": "Desk organizer",
+    "label_id": "Organizer meja",
+    "tag": "Desk · 2 part",
+    "tag_id": "Meja · 2 part",
+    "description": "Felt-lined tray with a pen cup and a phone slot, exported as two parts.",
+    "description_id": "Baki berlapis felt dengan tempat pulpen dan slot ponsel, diekspor sebagai dua part.",
+    "code": "tray = box(3, 2.2, 0.55, z0=0)\n  | bevel(\"vertical\", 0.06)\n  | shell(0.07, open_top=true)\n  | cut(box(0.15, 2.0, 0.3), at=(-0.35, 0, 0.45))\n  | mat(\"felt\", color=(0.24, 0.27, 0.31), metallic=0.0, roughness=0.85)\ncup = cyl(0.62, 2.0, z0=0)\n  | shell(0.06, open_top=true)\n  | cut(box(0.2, 1.1, 1.0), at=(0.62, 0, 1.2))\n  | mat(\"felt\", color=(0.24, 0.27, 0.31), metallic=0.0, roughness=0.85)"
+  },
+  {
+    "key": "impeller",
+    "label": "Fan impeller",
+    "label_id": "Impeler kipas",
+    "tag": "Impeller · 1 part",
+    "tag_id": "Impeler · 1 part",
+    "description": "Six-blade impeller with a hollow hub, built from one blade and a radial pattern.",
+    "description_id": "Impeler enam bilah dengan hub berongga, dibuat dari satu bilah dan pola radial.",
+    "code": "_hub = cyl(0.42, 0.5, z0=0.15)\n  | cut(cyl(0.12, 0.8))\n_blades = box(1.0, 0.22, 0.07)\n  | rot(0, 0, 28)\n  | move(0.62, 0, 0.5)\n  | radial(6)\nimpeller = _hub | add(_blades)\n  | mat(\"nylon\", color=(0.18, 0.62, 0.66), metallic=0.05, roughness=0.6)"
+  },
+  {
+    "key": "bangle",
+    "label": "Open bangle",
+    "label_id": "Gelang terbuka",
+    "tag": "Jewelry · 1 part",
+    "tag_id": "Perhiasan · 1 part",
+    "description": "Torus bangle with a clean opening cut for a wearable jewelry template.",
+    "description_id": "Gelang torus dengan potongan bukaan rapi untuk template perhiasan yang bisa dipakai.",
+    "code": "bangle = torus(1.0, 0.16)\n  | cut(box(0.5, 2.4, 0.6), at=(0, 1.0, 0))\n  | mat(\"gold\", color=(0.9, 0.72, 0.32), metallic=1.0, roughness=0.22)"
+  },
+  {
+    "key": "sculpture",
+    "label": "Ring sculpture",
+    "label_id": "Patung cincin",
+    "tag": "Sculpture · 3 part",
+    "tag_id": "Patung · 3 part",
+    "description": "Three-part desk sculpture: marble base, brass ring, and a glass orb.",
+    "description_id": "Patung meja tiga bagian: basis marmer, cincin kuningan, dan bola kaca.",
+    "code": "base = cyl(0.85, 0.18, z0=0)\n  | mat(\"marble\", color=(0.12, 0.13, 0.15), metallic=0.05, roughness=0.35)\nring = torus(0.8, 0.12)\n  | rot(90, 0, 0)\n  | move(0, 0, 1.1)\n  | mat(\"brass\", color=(0.85, 0.68, 0.3), metallic=0.9, roughness=0.25)\norb = sphere(0.32)\n  | move(0, 0, 1.1)\n  | mat(\"glass\", color=(0.6, 0.8, 0.9), metallic=0.1, roughness=0.1, transmission=0.5, ior=1.4)"
   }
 ]

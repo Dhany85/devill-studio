@@ -60,212 +60,82 @@ const UPLOAD_LIMIT = 4;
 const UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
 const UPLOAD_EXTENSIONS = /\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|forma|js|ts|py|html|css)$/i;
 
-const TRANSLATIONS = {
+const TRANSLATIONS = window.I18N.create({
   en: {
     "document.title": "Devill Studio — Chat",
     "document.description": "Local AI chat for Devill Studio, powered by OpenCode or a direct API.",
     brandTagline: "Local 3D assistant",
-    languageLabel: "Language",
     backendTitle: "Chat backend",
     studioOpen: "Open studio",
-    studioButton: "Studio",
-    settingsOpen: "Open settings",
     chatSettingsLink: "Chat settings",
-    newChat: "New chat",
     refreshChats: "Refresh chats",
     historyLabel: "Chat history",
     openHistory: "Open chat history",
     closeHistory: "Close chat history",
-    chatEyebrow: "Assistant",
-    untitledChat: "New chat",
     renameChat: "Rename chat",
-    deleteChat: "Delete chat",
     renamePrompt: "Chat name",
-    deleteChatConfirm: "Delete \"{title}\" and its local transcript?",
     today: "Today",
     yesterday: "Yesterday",
     previous7: "Previous 7 days",
     older: "Older",
-    noChats: "No chats yet. Start a new one.",
     chatEmptyTitle: "What do you want to build?",
     chatEmptyLead: "Ask for a new 3D model, fix a Forma script, or learn how the engine works.",
-    provider: "Provider",
-    providerTitle: "Active model provider: {provider}",
-    upload: "Upload",
-    uploadTitle: "Upload images, PDF, or text files",
-    attachmentUploading: "Uploading…",
-    attachmentRemove: "Remove {name}",
-    uploadFailed: "Could not upload {name}: {error}",
-    uploadLimit: "Up to {count} files per message.",
-    uploadTooLarge: "{name} is larger than 5 MB.",
-    uploadType: "{name} is not a supported file type.",
     uploadBackend: "File attachments are only available with the OpenCode backend.",
-    imageLabel: "Image",
-    fileLabel: "File",
-    contextAttached: "Studio script attached",
-    contextRemove: "Remove studio code",
     attachStudio: "Studio code",
-    attachStudioTitle: "Attach current Studio code to this message",
-    composerPlaceholder: "Write a message…",
-    send: "Send",
-    stop: "Stop",
-    stopping: "Stopping…",
-    composerHint: "Enter to send · Shift+Enter for a new line",
-    model: "Model",
-    agent: "Agent",
     backendLabel: "Chat backend",
-    backendOpenCode: "OpenCode",
     backendDirect: "Direct API",
     backendLocked: "Start a new chat to switch backends.",
-    free: "free",
-    modelUnavailable: "No models available",
     agentBuild: "Build",
     agentPlan: "Plan",
-    openCodeReady: "OpenCode {version}",
-    openCodeMissing: "OpenCode CLI not found",
     directReady: "Direct API ready",
     directMissing: "Direct API not configured",
     modelsLoading: "Loading models…",
-    modelsFailed: "Could not load OpenCode models: {error}",
     noticeOpenCodeMissing: "OpenCode CLI was not found. Install OpenCode or use a direct API.",
     noticeDirectMissing: "The direct API base URL is not configured yet.",
     noticeDirectModel: "Set a direct API model in the composer or in Settings.",
-    noticeModelsFailed: "OpenCode models could not be loaded: {error}",
-    openSettings: "Open Settings",
-    assistantName: "Forma",
-    you: "You",
-    copy: "Copy",
-    copied: "Copied to clipboard",
-    copyFailed: "Could not copy",
-    apply: "Apply",
-    applyConfirm: "Apply this script to the studio and run it?",
-    applied: "Script applied to the studio",
-    appliedAuto: "Script applied — the studio is rendering it",
-    appliedNote: "Applied to the studio",
-    studioCodeMissing: "No studio script has been saved yet.",
-    applyRejected: "Not applied: {error}. Ask the assistant to fix the Forma-Pipe syntax, then apply it again.",
-    errorLabel: "Error",
-    emptyPrompt: "Write a message first.",
-    sendFailed: "Chat failed: {error}",
     loadFailed: "Could not load chats: {error}",
     deleteFailed: "Could not delete the chat: {error}",
     renameFailed: "Could not rename the chat: {error}",
-    connecting: "Connecting to {backend}…",
-    streaming: "Writing…",
-    runningTool: "Running {tool}…",
-    stopped: "Stopped",
-    tokens: "{count} tokens",
-    toolInput: "Input",
-    toolOutput: "Output",
-    noConversation: "No conversation",
-    delete: "Delete",
     refresh: "Refresh",
-    historyRefreshFailed: "Could not refresh chats: {error}",
-    contextTooLarge: "The studio script is too large to attach.",
   },
   id: {
     "document.title": "Devill Studio — Chat",
     "document.description": "Chat AI lokal untuk Devill Studio, memakai OpenCode atau API langsung.",
     brandTagline: "Asisten 3D lokal",
-    languageLabel: "Bahasa",
     backendTitle: "Backend chat",
     studioOpen: "Buka studio",
-    studioButton: "Studio",
-    settingsOpen: "Buka pengaturan",
     chatSettingsLink: "Pengaturan chat",
-    newChat: "Chat baru",
     refreshChats: "Muat ulang chat",
     historyLabel: "Riwayat chat",
     openHistory: "Buka riwayat chat",
     closeHistory: "Tutup riwayat chat",
-    chatEyebrow: "Asisten",
-    untitledChat: "Chat baru",
     renameChat: "Ganti nama chat",
-    deleteChat: "Hapus chat",
     renamePrompt: "Nama chat",
-    deleteChatConfirm: "Hapus \"{title}\" beserta transkrip lokalnya?",
     today: "Hari ini",
     yesterday: "Kemarin",
     previous7: "7 hari terakhir",
     older: "Lebih lama",
-    noChats: "Belum ada chat. Mulai chat baru.",
     chatEmptyTitle: "Apa yang ingin Anda buat?",
     chatEmptyLead: "Minta model 3D baru, perbaiki script Forma, atau tanyakan cara kerja engine.",
-    provider: "Provider",
-    providerTitle: "Provider model aktif: {provider}",
-    upload: "Unggah",
-    uploadTitle: "Unggah gambar, PDF, atau file teks",
-    attachmentUploading: "Mengunggah…",
-    attachmentRemove: "Hapus {name}",
-    uploadFailed: "Gagal mengunggah {name}: {error}",
-    uploadLimit: "Maksimal {count} file per pesan.",
-    uploadTooLarge: "{name} melebihi 5 MB.",
-    uploadType: "{name} bukan tipe file yang didukung.",
     uploadBackend: "Lampiran file hanya tersedia dengan backend OpenCode.",
-    imageLabel: "Gambar",
-    fileLabel: "File",
-    contextAttached: "Kode studio dilampirkan",
-    contextRemove: "Hapus kode studio",
     attachStudio: "Kode studio",
-    attachStudioTitle: "Lampirkan kode studio saat ini ke pesan ini",
-    composerPlaceholder: "Tulis pesan…",
-    send: "Kirim",
-    stop: "Stop",
-    stopping: "Menghentikan…",
-    composerHint: "Enter untuk kirim · Shift+Enter baris baru",
-    model: "Model",
-    agent: "Agent",
     backendLabel: "Backend chat",
-    backendOpenCode: "OpenCode",
     backendDirect: "API langsung",
     backendLocked: "Mulai chat baru untuk mengganti backend.",
-    free: "gratis",
-    modelUnavailable: "Tidak ada model",
     agentBuild: "Build",
     agentPlan: "Plan",
-    openCodeReady: "OpenCode {version}",
-    openCodeMissing: "OpenCode CLI tidak ditemukan",
     directReady: "API langsung siap",
     directMissing: "API langsung belum diatur",
     modelsLoading: "Memuat model…",
-    modelsFailed: "Gagal memuat model OpenCode: {error}",
     noticeOpenCodeMissing: "OpenCode CLI tidak ditemukan. Pasang OpenCode atau gunakan API langsung.",
     noticeDirectMissing: "Base URL API langsung belum diatur.",
     noticeDirectModel: "Isi model API langsung di composer atau di Pengaturan.",
-    noticeModelsFailed: "Model OpenCode gagal dimuat: {error}",
-    openSettings: "Buka Pengaturan",
-    assistantName: "Forma",
-    you: "Anda",
-    copy: "Salin",
-    copied: "Disalin ke clipboard",
-    copyFailed: "Gagal menyalin",
-    apply: "Terapkan",
-    applyConfirm: "Terapkan script ini ke studio dan jalankan?",
-    applied: "Script diterapkan ke studio",
-    appliedAuto: "Script diterapkan — studio sedang merender",
-    appliedNote: "Diterapkan ke studio",
-    studioCodeMissing: "Belum ada script studio yang tersimpan.",
-    applyRejected: "Tidak diterapkan: {error}. Minta asisten memperbaiki sintaks Forma-Pipe, lalu terapkan lagi.",
-    errorLabel: "Error",
-    emptyPrompt: "Tulis pesan terlebih dahulu.",
-    sendFailed: "Chat gagal: {error}",
     loadFailed: "Gagal memuat chat: {error}",
     deleteFailed: "Gagal menghapus chat: {error}",
     renameFailed: "Gagal mengganti nama chat: {error}",
-    connecting: "Menghubungkan ke {backend}…",
-    streaming: "Menulis…",
-    runningTool: "Menjalankan {tool}…",
-    stopped: "Dihentikan",
-    tokens: "{count} token",
-    toolInput: "Input",
-    toolOutput: "Output",
-    noConversation: "Tidak ada percakapan",
-    delete: "Hapus",
     refresh: "Muat ulang",
-    historyRefreshFailed: "Gagal memuat ulang chat: {error}",
-    contextTooLarge: "Script studio terlalu besar untuk dilampirkan.",
   },
-};
+});
 
 const state = {
   lang: "id",
@@ -424,189 +294,9 @@ function providerForModel(modelId) {
   return prefix;
 }
 
-const selectControls = new Map();
-
-function getSelect(button) {
-  return button ? selectControls.get(button) || null : null;
-}
-
-function selectValue(button) {
-  return getSelect(button)?.value || "";
-}
-
-function selectedIndex(control) {
-  const index = control.items.findIndex((item) => item.value === control.value);
-  return index >= 0 ? index : 0;
-}
-
-function setActiveOption(control, index) {
-  const options = Array.from(control.menu.children);
-  if (!options.length) {
-    control.active = -1;
-    return;
-  }
-  const next = Math.max(0, Math.min(options.length - 1, index));
-  for (const option of options) option.classList.remove("is-active");
-  options[next].classList.add("is-active");
-  control.active = next;
-  options[next].focus({ preventScroll: true });
-  options[next].scrollIntoView({ block: "nearest" });
-}
-
-function openSelect(control, index) {
-  if (!control || control.button.disabled || !control.items.length) return;
-  for (const other of selectControls.values()) {
-    if (other !== control) closeSelect(other);
-  }
-  control.menu.hidden = false;
-  control.wrap.classList.add("is-open");
-  control.button.setAttribute("aria-expanded", "true");
-
-  const buttonRect = control.button.getBoundingClientRect();
-  const menuWidth = Math.min(control.menu.getBoundingClientRect().width, window.innerWidth - 16);
-  control.menu.style.left = `${Math.max(8, Math.min(buttonRect.left, window.innerWidth - menuWidth - 8))}px`;
-  control.menu.style.right = "auto";
-  control.menu.style.top = "auto";
-  control.menu.style.bottom = `${Math.max(8, window.innerHeight - buttonRect.top + 6)}px`;
-
-  setActiveOption(control, typeof index === "number" ? index : selectedIndex(control));
-}
-
-function closeSelect(control, { focus = false } = {}) {
-  if (!control || control.menu.hidden) return;
-  control.menu.hidden = true;
-  control.wrap.classList.remove("is-open");
-  control.button.setAttribute("aria-expanded", "false");
-  if (focus) control.button.focus({ preventScroll: true });
-}
-
-function commitSelect(control, index) {
-  const item = control.items[index];
-  if (!item) return;
-  const changed = item.value !== control.value;
-  control.value = item.value;
-  control.valueEl.textContent = item.label;
-  control.button.title = item.title || item.label;
-  for (const option of control.menu.children) {
-    const selected = option.dataset.value === item.value;
-    option.setAttribute("aria-selected", String(selected));
-    const check = option.querySelector(".chat-select-option-check");
-    if (check) check.hidden = !selected;
-  }
-  closeSelect(control, { focus: true });
-  if (changed) control.onChange?.(item.value);
-}
-
-function setSelectOptions(control, items, value, disabled = false) {
-  if (!control) return;
-  control.items = items;
-  control.value = value;
-  const selected = items.find((item) => item.value === value);
-  control.valueEl.textContent = selected?.label || "";
-  control.button.title = selected?.title || selected?.label || "";
-  control.button.disabled = Boolean(disabled);
-  if (control.button.disabled) closeSelect(control);
-
-  const fragment = document.createDocumentFragment();
-  items.forEach((item, index) => {
-    const option = document.createElement("div");
-    option.className = "chat-select-option";
-    option.dataset.value = item.value;
-    option.dataset.index = String(index);
-    option.setAttribute("role", "option");
-    option.setAttribute("aria-selected", String(item.value === value));
-    option.tabIndex = -1;
-    if (item.title) option.title = item.title;
-
-    const label = document.createElement("span");
-    label.className = "chat-select-option-label";
-    label.textContent = item.label;
-
-    const check = document.createElement("span");
-    check.className = "chat-select-option-check";
-    check.setAttribute("aria-hidden", "true");
-    check.textContent = "✓";
-    check.hidden = item.value !== value;
-
-    option.append(label, check);
-    fragment.append(option);
-  });
-  control.menu.replaceChildren(fragment);
-  closeSelect(control);
-}
-
-function setSelectDisabled(button, disabled) {
-  const control = getSelect(button);
-  if (!control) return;
-  control.button.disabled = Boolean(disabled);
-  if (control.button.disabled) closeSelect(control);
-}
-
-function setupSelect(button, onChange) {
-  if (!button) return null;
-  const wrap = button.closest(".chat-select");
-  const menu = wrap?.querySelector(".chat-select-menu");
-  const valueEl = button.querySelector(".chat-select-value");
-  if (!wrap || !menu || !valueEl) return null;
-
-  const control = { button, wrap, menu, valueEl, items: [], value: "", active: -1, onChange };
-  selectControls.set(button, control);
-
-  button.addEventListener("click", () => {
-    if (button.disabled) return;
-    if (menu.hidden) openSelect(control);
-    else closeSelect(control, { focus: true });
-  });
-
-  button.addEventListener("keydown", (event) => {
-    if (button.disabled) return;
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      if (menu.hidden) {
-        openSelect(control, event.key === "ArrowUp" ? control.items.length - 1 : selectedIndex(control));
-      } else {
-        setActiveOption(control, control.active + (event.key === "ArrowDown" ? 1 : -1));
-      }
-      return;
-    }
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      if (menu.hidden) openSelect(control);
-      else commitSelect(control, control.active);
-      return;
-    }
-    if (event.key === "Escape" && !menu.hidden) {
-      event.preventDefault();
-      closeSelect(control, { focus: true });
-    }
-  });
-
-  menu.addEventListener("keydown", (event) => {
-    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setActiveOption(control, control.active + (event.key === "ArrowDown" ? 1 : -1));
-    } else if (event.key === "Home" || event.key === "End") {
-      event.preventDefault();
-      setActiveOption(control, event.key === "Home" ? 0 : control.items.length - 1);
-    } else if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      commitSelect(control, control.active);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      closeSelect(control, { focus: true });
-    } else if (event.key === "Tab") {
-      closeSelect(control);
-    }
-  });
-
-  menu.addEventListener("click", (event) => {
-    const option = event.target instanceof Element ? event.target.closest(".chat-select-option") : null;
-    if (!option || !menu.contains(option)) return;
-    commitSelect(control, Number(option.dataset.index));
-  });
-
-  return control;
-}
+const selectUi = window.ChatCore.createSelectUi("chat-select");
+const { getSelect, selectValue, setSelectOptions, setSelectDisabled, setupSelect, closeSelect } = selectUi;
+const selectControls = selectUi.controls;
 
 function populateProviders(selected) {
   if (!els.providerSelect) return "";

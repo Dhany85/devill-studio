@@ -2,6 +2,9 @@ const $ = (id) => document.getElementById(id);
 
 const els = {
   galleryGrid: $("galleryGrid"),
+  galleryMoreWrap: $("galleryMoreWrap"),
+  galleryMore: $("galleryMore"),
+  galleryMoreInfo: $("galleryMoreInfo"),
   galleryEmpty: $("galleryEmpty"),
   galleryEmptyTitle: $("galleryEmptyTitle"),
   galleryEmptyHint: $("galleryEmptyHint"),
@@ -50,6 +53,7 @@ const STORAGE_LAST_GOOD = "devill-studio-last-good-v1";
 const STORAGE_BACKUP = "devill-studio-backup-v1";
 const STORAGE_HANDOFF = "devill-studio-gallery-open-v1";
 const STORAGE_FAVORITES = "devill-studio-gallery-favorites-v1";
+const PAGE_SIZE = 12;
 const GENERIC_LABELS = new Set([
   "script kustom",
   "skrip kustom",
@@ -60,18 +64,11 @@ const GENERIC_LABELS = new Set([
 const STAR_ICON =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m8 1.9 1.9 3.8 4.2.6-3 3 .7 4.2L8 11.6l-3.8 1.9.7-4.2-3-3 4.2-.6Z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>';
 
-const TRANSLATIONS = {
+const TRANSLATIONS = window.I18N.create({
   en: {
     "document.title": "Devill Studio — 3D Gallery",
     "document.description": "Saved 3D renders from Devill Studio.",
     brandTagline: "3D result archive",
-    languageLabel: "Language",
-    studioButton: "Studio",
-    backToStudio: "Back to studio",
-    chatButton: "Chat",
-    chatOpen: "Open AI chat",
-    galleryEyebrow: "Archive",
-    galleryTitle: "3D gallery",
     galleryLead: "Every successful render is saved here automatically, with its render image, model file and statistics.",
     galleryCount: "{count} saved",
     galleryCountOne: "1 saved",
@@ -86,11 +83,9 @@ const TRANSLATIONS = {
     retry: "Try again",
     galleryEmptyTitle: "No saved results yet",
     galleryEmptyHint: "Run a model in the studio. Every successful render is archived here automatically.",
-    openStudio: "Open studio",
     noMatchesTitle: "No matching results",
     noMatchesHint: "Try another name, or reset the filters to see every saved result.",
     resetFilters: "Reset filters",
-    customModel: "Custom script",
     exampleKind: "Example",
     customKind: "Custom",
     part: "Part",
@@ -101,13 +96,10 @@ const TRANSLATIONS = {
     vertices: "Vertices",
     volume: "Volume",
     watertight: "Watertight",
-    yes: "Yes",
-    no: "No",
     version: "version",
     versions: "versions",
     saved: "Saved",
     type: "Type",
-    view: "View",
     searchPlaceholder: "Search name or part…",
     searchLabel: "Search saved results",
     filterLabel: "Result type",
@@ -121,6 +113,8 @@ const TRANSLATIONS = {
     favoriteRemoved: "Removed from favorites",
     noFavoritesTitle: "No favorites yet",
     noFavoritesHint: "Star a saved result to keep it close.",
+    loadMore: "Load more",
+    showingCount: "Showing {shown} of {total}",
     allVersions: "All versions",
     versionsHint: "Show every saved version instead of only the latest",
     sortLabel: "Sort",
@@ -134,8 +128,6 @@ const TRANSLATIONS = {
     downloadGlb: "Download GLB",
     downloadPng: "Download PNG",
     downloadSource: "Download .forma",
-    delete: "Delete",
-    close: "Close",
     previous: "Previous result",
     next: "Next result",
     previewEyebrow: "Saved render",
@@ -144,7 +136,6 @@ const TRANSLATIONS = {
     deleteEyebrow: "Delete result",
     confirmDelete: "Delete “{name}” from the gallery? This cannot be undone.",
     deleteConfirmAction: "Delete",
-    cancel: "Cancel",
     deleted: "Result deleted",
     deleteFailed: "Could not delete: {error}",
     openEyebrow: "Open in studio",
@@ -160,13 +151,6 @@ const TRANSLATIONS = {
     "document.title": "Devill Studio — Galeri 3D",
     "document.description": "Hasil render 3D yang tersimpan dari Devill Studio.",
     brandTagline: "Arsip hasil 3D",
-    languageLabel: "Bahasa",
-    studioButton: "Studio",
-    backToStudio: "Kembali ke studio",
-    chatButton: "Chat",
-    chatOpen: "Buka chat AI",
-    galleryEyebrow: "Arsip",
-    galleryTitle: "Galeri 3D",
     galleryLead: "Setiap render yang berhasil disimpan otomatis di sini, lengkap dengan gambar render, file model, dan statistiknya.",
     galleryCount: "{count} hasil",
     galleryCountOne: "1 hasil",
@@ -181,11 +165,9 @@ const TRANSLATIONS = {
     retry: "Coba lagi",
     galleryEmptyTitle: "Belum ada hasil tersimpan",
     galleryEmptyHint: "Jalankan model di studio. Setiap render yang berhasil akan diarsipkan di sini secara otomatis.",
-    openStudio: "Buka studio",
     noMatchesTitle: "Tidak ada hasil yang cocok",
     noMatchesHint: "Coba nama lain, atau atur ulang filter untuk melihat semua hasil.",
     resetFilters: "Atur ulang filter",
-    customModel: "Skrip kustom",
     exampleKind: "Contoh",
     customKind: "Kustom",
     part: "Part",
@@ -196,13 +178,10 @@ const TRANSLATIONS = {
     vertices: "Titik",
     volume: "Volume",
     watertight: "Kedap air",
-    yes: "Ya",
-    no: "Tidak",
     version: "versi",
     versions: "versi",
     saved: "Disimpan",
     type: "Jenis",
-    view: "Tampilan",
     searchPlaceholder: "Cari nama atau part…",
     searchLabel: "Cari hasil tersimpan",
     filterLabel: "Jenis hasil",
@@ -216,6 +195,8 @@ const TRANSLATIONS = {
     favoriteRemoved: "Dihapus dari favorit",
     noFavoritesTitle: "Belum ada favorit",
     noFavoritesHint: "Beri bintang pada hasil tersimpan agar mudah ditemukan.",
+    loadMore: "Muat lebih banyak",
+    showingCount: "Menampilkan {shown} dari {total}",
     allVersions: "Semua versi",
     versionsHint: "Tampilkan setiap versi yang tersimpan, bukan hanya yang terbaru",
     sortLabel: "Urutkan",
@@ -229,8 +210,6 @@ const TRANSLATIONS = {
     downloadGlb: "Unduh GLB",
     downloadPng: "Unduh PNG",
     downloadSource: "Unduh .forma",
-    delete: "Hapus",
-    close: "Tutup",
     previous: "Hasil sebelumnya",
     next: "Hasil berikutnya",
     previewEyebrow: "Render tersimpan",
@@ -239,7 +218,6 @@ const TRANSLATIONS = {
     deleteEyebrow: "Hapus hasil",
     confirmDelete: "Hapus “{name}” dari galeri? Tindakan ini tidak bisa dibatalkan.",
     deleteConfirmAction: "Hapus",
-    cancel: "Batal",
     deleted: "Hasil dihapus",
     deleteFailed: "Gagal menghapus: {error}",
     openEyebrow: "Buka di studio",
@@ -251,7 +229,7 @@ const TRANSLATIONS = {
     saving: "Membuka…",
     noParts: "Tidak ada part",
   },
-};
+});
 
 const state = {
   lang: "id",
@@ -265,6 +243,7 @@ const state = {
   query: "",
   filter: "all",
   favorites: new Set(),
+  shown: PAGE_SIZE,
   sort: "newest",
   versions: false,
   pendingDelete: null,
@@ -696,6 +675,7 @@ function makeSkeletonCard() {
 function updateSummary() {
   const groups = state.groups;
   const visible = groups.length;
+  const shown = Math.min(state.shown, visible);
   const total = filteredItems().length;
   const narrowing = Boolean(state.query.trim()) || state.filter !== "all";
   els.galleryCount.textContent = state.loading
@@ -708,7 +688,12 @@ function updateSummary() {
     els.gallerySummary.textContent = "";
     return;
   }
-  if (visible === total) {
+  if (shown < visible) {
+    els.gallerySummary.textContent = t("showingCount", {
+      shown: numberFormat.format(shown),
+      total: numberFormat.format(visible),
+    });
+  } else if (visible === total) {
     els.gallerySummary.textContent = state.embedded
       ? `${numberFormat.format(visible)} ${t(visible === 1 ? "countOne" : "countMany")}`
       : "";
@@ -725,6 +710,19 @@ function updateSummary() {
   }
 }
 
+function updateMore(total) {
+  if (!els.galleryMoreWrap) return;
+  const shown = Math.min(state.shown, total);
+  const more = !state.loading && !state.error && shown < total;
+  els.galleryMoreWrap.hidden = !more;
+  if (more) {
+    els.galleryMoreInfo.textContent = t("showingCount", {
+      shown: numberFormat.format(shown),
+      total: numberFormat.format(total),
+    });
+  }
+}
+
 function render() {
   els.galleryGrid.innerHTML = "";
   const wasHidden = els.galleryGrid.hidden;
@@ -732,6 +730,7 @@ function render() {
     showStatus("");
     els.galleryEmpty.hidden = true;
     els.galleryGrid.hidden = false;
+    if (els.galleryMoreWrap) els.galleryMoreWrap.hidden = true;
     for (let index = 0; index < 8; index += 1) {
       els.galleryGrid.appendChild(makeSkeletonCard());
     }
@@ -742,6 +741,7 @@ function render() {
   if (state.error) {
     els.galleryGrid.hidden = true;
     els.galleryEmpty.hidden = true;
+    if (els.galleryMoreWrap) els.galleryMoreWrap.hidden = true;
     els.galleryCount.textContent = "—";
     els.gallerySummary.textContent = "";
     showStatus(state.error, { retry: true });
@@ -750,10 +750,12 @@ function render() {
 
   state.groups = buildGroups();
   showStatus("");
-  const groups = state.groups;
-  const empty = groups.length === 0;
+  const allGroups = state.groups;
+  const empty = allGroups.length === 0;
+  const groups = allGroups.slice(0, Math.max(PAGE_SIZE, state.shown));
   const archiveEmpty = state.items.length === 0;
 
+  updateMore(allGroups.length);
   els.galleryEmpty.hidden = !empty;
   els.galleryGrid.hidden = empty;
   if (empty) {
@@ -1093,14 +1095,21 @@ function bindEvents() {
     });
   }
 
+  els.galleryMore.addEventListener("click", () => {
+    state.shown += PAGE_SIZE;
+    render();
+  });
+
   els.gallerySearch.addEventListener("input", () => {
     state.query = els.gallerySearch.value;
+    state.shown = PAGE_SIZE;
     render();
   });
 
   for (const button of document.querySelectorAll(".gallery-filter")) {
     button.addEventListener("click", () => {
       state.filter = button.dataset.filter || "all";
+      state.shown = PAGE_SIZE;
       for (const other of document.querySelectorAll(".gallery-filter")) {
         const active = other === button;
         other.classList.toggle("active", active);
@@ -1112,11 +1121,13 @@ function bindEvents() {
 
   els.galleryVersions.addEventListener("change", () => {
     state.versions = els.galleryVersions.checked;
+    state.shown = PAGE_SIZE;
     render();
   });
 
   els.gallerySort.addEventListener("change", () => {
     state.sort = els.gallerySort.value;
+    state.shown = PAGE_SIZE;
     render();
   });
 

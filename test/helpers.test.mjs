@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
+import vm from "node:vm";
 import { tomlString } from "../integrations.mjs";
 import { compareVersions } from "../forma-updater.mjs";
 
@@ -125,8 +126,8 @@ test("studio card switches between Devill-Pipe and the embedded chat", async () 
   assert.match(script, /window\.devillStudio/);
   assert.match(script, /function populateProviders/);
   assert.match(script, /function updateProviderHead/);
-  assert.match(script, /function setupSelect/);
-  assert.match(script, /function setSelectOptions/);
+  assert.match(script, /ChatCore\.createSelectUi\("sc-select"\)/);
+  assert.match(script, /setSelectOptions/);
   assert.match(script, /function uploadFiles/);
   assert.match(script, /\/api\/chat\/upload/);
   assert.match(script, /attachments: outgoing\.map/);
@@ -151,7 +152,7 @@ test("full chat mirrors the studio provider, dropdown, and attachment controls",
   const script = await readFile(join(ROOT, "public", "chat.js"), "utf8");
   assert.match(script, /function populateProviders/);
   assert.match(script, /function updateProviderChip/);
-  assert.match(script, /function setupSelect/);
+  assert.match(script, /ChatCore\.createSelectUi\("chat-select"\)/);
   assert.match(script, /function uploadFiles/);
   assert.match(script, /\/api\/chat\/upload/);
   assert.match(script, /attachments: outgoing\.map/);
@@ -179,7 +180,7 @@ test("pages and scripts use the Devill Studio brand", async () => {
     assert.doesNotMatch(html, /Forma Studio/);
     assert.match(
       html,
-      /<script defer src="\/storage\.js"><\/script>\s*(?:<script defer src="\/chat-core\.js"><\/script>\s*)?<script defer src="\/(?:app|chat|settings|gallery)\.js"><\/script>/,
+      /<script defer src="\/i18n\.js"><\/script>\s*<script defer src="\/storage\.js"><\/script>\s*<script defer src="\/theme\.js"><\/script>\s*(?:<script defer src="\/chat-core\.js"><\/script>\s*)?(?:<script defer src="\/editor-highlight\.js"><\/script>\s*)?(?:<script defer src="\/editor-find\.js"><\/script>\s*)?<script defer src="\/(?:app|chat|settings|gallery)\.js"><\/script>/,
     );
   }
   for (const script of ["app.js", "chat-core.js", "chat.js", "studio-chat.js", "settings.js", "gallery.js"]) {
@@ -321,12 +322,19 @@ test("gallery groups versions, supports discovery controls, and hands models to 
 
 test("starter models localize metadata and ask before replacing editor work", async () => {
   const examples = JSON.parse(await readFile(join(ROOT, "public", "examples.json"), "utf8"));
-  assert.equal(examples.length, 6);
+  assert.equal(examples.length, 30);
+  const keys = new Set();
   for (const example of examples) {
+    assert.ok(example.key && /^[a-z0-9-]+$/.test(example.key), `${example.key} should be a slug`);
+    assert.ok(!keys.has(example.key), `${example.key} should be unique`);
+    keys.add(example.key);
     assert.ok(example.label && example.label_id, `${example.key} should be bilingual`);
     assert.ok(example.tag && example.tag_id, `${example.key} should tag bilingual`);
     assert.ok(example.description && example.description_id, `${example.key} should describe itself in both languages`);
-    assert.match(example.tag_id, /· [12] part/);
+    assert.match(example.tag_id, /· \d+ part/);
+    assert.ok(example.code && example.code.length > 20, `${example.key} should ship a script`);
+    const thumb = join(ROOT, "public", "examples", `${example.key}.png`);
+    await access(thumb);
   }
 
   const html = await readFile(join(ROOT, "public", "index.html"), "utf8");
@@ -508,13 +516,24 @@ test("the editor exposes find and replace with keyboard shortcuts", async () => 
   assert.match(html, /id="findInput"[^>]*aria-label="Find in script"/);
 
   const app = await readFile(join(ROOT, "public", "app.js"), "utf8");
+  const finder = await readFile(join(ROOT, "public", "editor-find.js"), "utf8");
   for (const marker of [
-    "function collectFindMatches()",
-    "function stepFind(delta)",
-    "function openFind({ replace = false } = {})",
-    "function replaceFindMatch()",
-    "function replaceAllFind()",
-    "refreshFind();",
+    "function collectMatches()",
+    "function step(delta)",
+    "function open({ replace = false } = {})",
+    "function replaceOneMatch()",
+    "function replaceAllMatches()",
+    "function refresh()",
+  ]) {
+    assert.ok(finder.includes(marker), `editor-find.js should contain ${marker}`);
+  }
+  assert.match(finder, /function collectMatches\(\) \{\n      const query = findInput\.value;/);
+  assert.match(finder, /findInput\.addEventListener\("keydown"/);
+  assert.match(finder, /findClose\.addEventListener\("click"/);
+  assert.match(app, /window\.EditorFind\.create\(\{/);
+  assert.match(app, /find\.refresh\(\);/);
+  assert.match(app, /find\.open\(/);
+  for (const marker of [
     'event.key.toLowerCase() === "f"',
     'event.key.toLowerCase() === "h"',
   ]) {
@@ -532,4 +551,109 @@ test("the editor exposes find and replace with keyboard shortcuts", async () => 
   const css = await readFile(join(ROOT, "public", "style.css"), "utf8");
   assert.match(css, /\.find-bar \{/);
   assert.match(css, /\.find-input:focus \{ outline: 2px solid var\(--accent\)/);
+});
+
+test("every page loads the theme bootstrap before styles and offers a toggle", async () => {
+  for (const page of ["index.html", "chat.html", "gallery.html", "settings.html"]) {
+    const html = await readFile(join(ROOT, "public", page), "utf8");
+    const bootstrap = html.indexOf('<script src="/theme-init.js"></script>');
+    const stylesheet = html.indexOf('href="/style.css"');
+    assert.ok(bootstrap !== -1, `${page} should load theme-init.js`);
+    assert.ok(bootstrap < stylesheet, `${page} should apply the theme before CSS loads`);
+    assert.match(html, /<script defer src="\/theme\.js"><\/script>/);
+    assert.match(html, /href="\/theme\.css"/);
+    assert.match(html, /data-theme-toggle/);
+  }
+
+  const init = await readFile(join(ROOT, "public", "theme-init.js"), "utf8");
+  assert.match(init, /devill-studio-prefs-v1/);
+  assert.match(init, /dataset\.theme/);
+
+  const theme = await readFile(join(ROOT, "public", "theme.js"), "utf8");
+  assert.match(theme, /window\.DevillTheme/);
+  assert.match(theme, /dispatchEvent\(new CustomEvent\("devill-theme-change"/);
+
+  const css = await readFile(join(ROOT, "public", "theme.css"), "utf8");
+  assert.match(css, /:root\[data-theme="light"\]/);
+  assert.match(css, /:root\[data-theme="light"\] \.chat-rail/);
+  assert.match(css, /:root\[data-theme="light"\] \.gallery-card/);
+});
+
+test("the editor highlights Forma syntax in a synced overlay", async () => {
+  const html = await readFile(join(ROOT, "public", "index.html"), "utf8");
+  assert.match(html, /<script defer src="\/editor-highlight\.js"><\/script>\s*<script defer src="\/editor-find\.js"><\/script>\s*<script defer src="\/app\.js"><\/script>/);
+  const highlightIndex = html.indexOf('id="codeHighlight"');
+  const textareaIndex = html.indexOf('id="code"');
+  assert.ok(highlightIndex !== -1 && highlightIndex < textareaIndex);
+
+  const source = await readFile(join(ROOT, "public", "editor-highlight.js"), "utf8");
+  const context = { window: {} };
+  vm.runInNewContext(source, context, { filename: "editor-highlight.js" });
+  const highlighter = context.window.FormaHighlight;
+  const rendered = highlighter.highlight('base = box(4, 2, 0.4) // plate\n  | bevel("vertical", 0.05)');
+  assert.match(rendered, /tok-attr/);
+  assert.match(rendered, /tok-function/);
+  assert.match(rendered, /tok-number/);
+  assert.match(rendered, /tok-string/);
+  assert.match(rendered, /tok-comment/);
+  assert.equal(highlighter.escapeHtml('<tag attr="x">'), "&lt;tag attr=&quot;x&quot;&gt;");
+
+  const app = await readFile(join(ROOT, "public", "app.js"), "utf8");
+  assert.match(app, /function syncEditorHighlightLayout\(\)/);
+  assert.match(app, /function renderEditorHighlight\(\)/);
+  assert.match(app, /window\.FormaHighlight\.highlight/);
+
+  const css = await readFile(join(ROOT, "public", "style.css"), "utf8");
+  assert.match(css, /\.editor-shell\.has-highlight \.code-input \{ color: transparent; \}/);
+  assert.match(css, /\.tok-comment/);
+});
+
+test("chat API keys are encrypted at rest", async () => {
+  const chat = await readFile(join(ROOT, "chat.mjs"), "utf8");
+  const secrets = await readFile(join(ROOT, "secrets.mjs"), "utf8");
+  assert.match(secrets, /aes-256-gcm/);
+  assert.match(secrets, /randomBytes\(KEY_BYTES\)/);
+  assert.match(chat, /SECRET_KEY_FILE/);
+  assert.match(chat, /apiKeyEnc/);
+  assert.match(chat, /secretBox\.encrypt/);
+  assert.match(chat, /secretBox\.decrypt/);
+  assert.doesNotMatch(chat, /apiKey: next\.direct\.apiKey/);
+  assert.doesNotMatch(chat, /apiKey: config\.direct\.apiKey/);
+});
+
+test("gallery pagination loads twelve results at a time and resets on filter changes", async () => {
+  const html = await readFile(join(ROOT, "public", "gallery.html"), "utf8");
+  for (const id of ["galleryMoreWrap", "galleryMore", "galleryMoreInfo"]) {
+    assert.match(html, new RegExp(`id="${id}"`));
+  }
+
+  const script = await readFile(join(ROOT, "public", "gallery.js"), "utf8");
+  assert.match(script, /const PAGE_SIZE = 12;/);
+  assert.match(script, /shown: PAGE_SIZE/);
+  assert.match(script, /function updateMore\(total\)/);
+  assert.match(script, /galleryMore\.addEventListener\("click"/);
+  assert.ok((script.match(/state\.shown = PAGE_SIZE/g) || []).length >= 4, "filters should reset pagination");
+
+  const css = await readFile(join(ROOT, "public", "gallery.css"), "utf8");
+  assert.match(css, /\.gallery-more/);
+});
+
+test("shared translations load from one module before page scripts", async () => {
+  for (const page of ["index.html", "chat.html", "gallery.html", "settings.html"]) {
+    const html = await readFile(join(ROOT, "public", page), "utf8");
+    const shared = html.indexOf('<script defer src="/i18n.js"></script>');
+    const storage = html.indexOf('<script defer src="/storage.js"></script>');
+    assert.ok(shared !== -1, `${page} should load i18n.js`);
+    assert.ok(shared < storage, `${page} should load i18n.js before storage.js`);
+  }
+
+  const shared = await readFile(join(ROOT, "public", "i18n.js"), "utf8");
+  assert.match(shared, /window\.I18N/);
+  assert.match(shared, /languageLabel/);
+  assert.match(shared, /galleryOpen/);
+
+  for (const script of ["app.js", "gallery.js", "chat.js", "studio-chat.js", "settings.js"]) {
+    const source = await readFile(join(ROOT, "public", script), "utf8");
+    assert.match(source, /window\.I18N\.create/, `${script} should merge its local dictionary`);
+  }
 });

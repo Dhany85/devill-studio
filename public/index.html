@@ -6,11 +6,17 @@
   <title>Devill Studio — Ruang Kerja 3D Headless</title>
   <meta name="description" content="Dasbor lokal untuk Forma, engine pemodelan 3D headless berbasis Rust." />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="/style.css" />
   <link rel="stylesheet" href="/chat.css" />
   <link rel="stylesheet" href="/studio-chat.css" />
+  <link rel="stylesheet" href="/theme.css" />
+  <script defer src="/i18n.js"></script>
   <script defer src="/storage.js"></script>
+  <script defer src="/theme.js"></script>
   <script defer src="/chat-core.js"></script>
+  <script defer src="/editor-highlight.js"></script>
+  <script defer src="/editor-find.js"></script>
   <script defer src="/app.js"></script>
   <script defer src="/studio-chat.js"></script>
   <script defer src="/links.js"></script>
@@ -48,6 +54,10 @@
         <button class="lang-btn" type="button" data-lang="en" aria-pressed="false" title="English">EN</button>
         <button class="lang-btn active" type="button" data-lang="id" aria-pressed="true" title="Bahasa Indonesia">ID</button>
       </div>
+      <button class="ghost-btn icon-only theme-btn" type="button" data-theme-toggle aria-pressed="false" title="Gunakan tema terang" aria-label="Gunakan tema terang">
+        <svg class="icon-sun" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3.1" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M8 1.4v1.7M8 12.9v1.7M1.4 8h1.7M12.9 8h1.7M3.3 3.3l1.2 1.2M11.5 11.5l1.2 1.2M12.7 3.3l-1.2 1.2M4.5 11.5l-1.2 1.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.3 9.5A5.7 5.7 0 0 1 6.5 2.7 5.7 5.7 0 1 0 13.3 9.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      </button>
       <button id="formaBtn" class="ghost-btn" type="button" data-i18n-title="formaOpen" data-i18n-aria="formaOpen" aria-haspopup="dialog" title="Buka alat Forma">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2 9.4 4l2.2-.2.7 2.1 1.9 1.2-.8 2.1.8 2.1-1.9 1.2-.7 2.1-2.2-.2L8 16l-1.4-1.8-2.2.2-.7-2.1-1.9-1.2.8-2.1-.8-2.1 1.9-1.2.7-2.1 2.2.2Z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="8" cy="9" r="2.1" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
         <span class="btn-label" data-i18n="formaButton">Forma</span>
@@ -126,6 +136,7 @@
       <div id="pipePane" class="pipe-pane" role="tabpanel" aria-labelledby="panePipe">
         <div id="dropZone" class="editor-shell">
         <pre id="lineNumbers" class="line-numbers" aria-hidden="true">1</pre>
+        <pre id="codeHighlight" class="code-highlight" aria-hidden="true"></pre>
         <textarea id="code" class="code-input" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" data-i18n-aria="editorAria" aria-label="Forma model script"></textarea>
         <div id="dropHint" class="drop-hint" data-i18n="dropHint" hidden>Lepaskan file .forma untuk membukanya</div>
         <div id="findBar" class="find-bar" role="search" data-i18n-aria="findLabel" aria-label="Find in script" hidden>
@@ -428,7 +439,7 @@
         <p class="examples-lead" data-i18n="examplesLead">Mulai dari model yang sudah teruji. Setiap contoh memakai Forma-Pipe dan bisa langsung dibuka di editor.</p>
       </div>
       <div class="examples-actions">
-        <span id="exampleCount" class="rail-count">6 model</span>
+        <span id="exampleCount" class="rail-count">30 model</span>
         <button id="examplesClose" class="mini-btn" type="button" data-i18n="close">Tutup</button>
       </div>
     </div>

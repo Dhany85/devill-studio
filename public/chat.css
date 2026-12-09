@@ -41,7 +41,7 @@
   overflow: hidden;
 }
 
-.chat-page .chat-topbar { flex: 0 0 auto; }
+.chat-page .chat-topbar { flex: 0 0 auto; width: 100%; }
 
 .chat-shell {
   position: relative;

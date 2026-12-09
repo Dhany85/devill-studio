@@ -283,27 +283,28 @@ button, select, input, textarea { font: inherit; }
 
 .example-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+  grid-auto-rows: max-content;
+  gap: 14px;
 }
 
 .example-card {
   display: flex;
   flex-direction: column;
-  gap: 7px;
   min-width: 0;
   height: 100%;
-  padding: 8px;
-  border: 1px solid var(--line-soft);
-  border-radius: 11px;
-  background: rgba(10, 14, 19, 0.55);
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(20, 28, 36, 0.92), rgba(13, 18, 24, 0.97));
+  box-shadow: var(--shadow);
   color: var(--text);
   text-align: left;
-  transition: border-color 0.12s ease, background 0.12s ease;
+  transition: border-color 0.14s ease, transform 0.14s ease;
 }
 
-.example-card:hover { border-color: #354252; background: var(--panel-2); }
+.example-card:hover { border-color: #354252; background: linear-gradient(180deg, rgba(20, 28, 36, 0.92), rgba(13, 18, 24, 0.97)); transform: translateY(-1px); }
 
 .example-card.active {
   border-color: var(--accent-line);
@@ -315,8 +316,8 @@ button, select, input, textarea { font: inherit; }
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  border-radius: 8px;
-  background: #f5f7fb;
+  border-bottom: 1px solid var(--line-soft);
+  background: #f4f6fa;
   overflow: hidden;
 }
 
@@ -326,15 +327,17 @@ button, select, input, textarea { font: inherit; }
   height: 100%;
   object-fit: cover;
   clip-path: inset(7% 0 0 0);
+  transition: transform 0.18s ease;
 }
+.example-card:hover .example-thumb img { transform: scale(1.02); }
 
 .example-copy {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
-  padding: 0 2px;
+  padding: 12px 12px 0;
 }
 
 .example-title-row {
@@ -346,11 +349,16 @@ button, select, input, textarea { font: inherit; }
 }
 
 .example-copy strong {
+  display: -webkit-box;
   min-width: 0;
+  min-height: 2.6em;
+  overflow: hidden;
   color: var(--text);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 650;
   line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .example-badge {
@@ -388,17 +396,17 @@ button, select, input, textarea { font: inherit; }
   -webkit-line-clamp: 2;
 }
 
-.example-foot { margin-top: auto; }
+.example-foot { margin-top: auto; padding: 12px; }
 
 .example-use {
   width: 100%;
-  min-height: 32px;
-  padding: 5px 10px;
+  min-height: 34px;
+  padding: 6px 10px;
   border: 1px solid var(--accent);
   border-radius: 7px;
   background: var(--accent);
   color: #042027;
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
@@ -567,8 +575,46 @@ button, select, input, textarea { font: inherit; }
 
 .code-input::selection { background: rgba(34, 211, 238, 0.24); }
 
+.code-input { position: relative; z-index: 2; }
+
+.code-highlight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 44px;
+  z-index: 1;
+  margin: 0;
+  padding: 12px 14px 18px;
+  overflow: hidden;
+  color: #dce8f4;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  tab-size: 2;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.editor-shell.has-highlight .code-input { color: transparent; }
+.editor-shell.has-highlight .code-input::selection { background: rgba(34, 211, 238, 0.24); }
+
+.tok-comment { color: #64748b; font-style: italic; }
+.tok-string { color: #86efac; }
+.tok-number { color: #fbbf24; }
+.tok-keyword { color: #67e8f9; }
+.tok-function { color: #93c5fd; }
+.tok-attr { color: #d8b4fe; }
+.tok-operator { color: #94a3b8; }
+.tok-punctuation { color: #8fa3b8; }
+
 .editor-shell.wrap .line-numbers { display: none; }
 .editor-shell.wrap .code-input { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.editor-shell.wrap .code-highlight {
+  left: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
 .editor-panel.long-code .editor-shell { flex: 1 1 auto; height: auto; min-height: 300px; }
 
 .find-bar {
@@ -1347,9 +1393,9 @@ model-viewer {
 .examples-dialog .example-grid {
   flex: 1 1 auto;
   min-height: 0;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  padding: 8px 16px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+  gap: 14px;
+  padding: 14px 16px 16px;
   overflow: auto;
 }
 
@@ -2058,8 +2104,10 @@ model-viewer {
   .examples-head h2 { font-size: 15px; }
   .embed-dialog { width: calc(100vw - 16px); height: 92vh; max-height: 92vh; }
   .embed-head { padding: 12px 14px; }
-  .examples-dialog .example-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; padding: 12px 14px 16px; }
-  .examples-dialog .example-copy strong { font-size: 11.5px; }
+  .examples-dialog .example-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; padding: 12px 14px 16px; }
+  .examples-dialog .example-copy strong { font-size: 12px; }
+  .examples-dialog .example-copy { padding: 11px 11px 0; }
+  .examples-dialog .example-foot { padding: 11px; }
   .layout {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "editor" "viewer";
@@ -2093,6 +2141,10 @@ model-viewer {
   .details-grid .wide { grid-column: span 2; }
   .footer { padding: 0 14px 18px; flex-direction: column; align-items: flex-start; }
   .toast { right: 12px; bottom: 12px; }
+}
+
+@media (max-width: 540px) {
+  .examples-dialog .example-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 /* Fit the two-column workspace to short desktop viewports instead of scrolling the page. */
@@ -2158,6 +2210,48 @@ model-viewer {
   .lang-btn,
   .icon-only {
     min-width: 44px;
+  }
+}
+
+/* Page styles load after this file, so bump their compact controls with a
+   higher-specificity touch rule instead of duplicating per-page overrides. */
+@media (pointer: coarse) {
+  html .panel-head .mini-btn,
+  html .find-bar .mini-btn,
+  html .pane-btn,
+  html .gallery-filter,
+  html .gallery-open,
+  html .gallery-toggle,
+  html .settings-tab,
+  html .part-row,
+  html .send-btn,
+  html .sc-send,
+  html .example-use,
+  html .editor-ref-grid button {
+    min-height: 40px;
+  }
+
+  html .chat-select-btn,
+  html .sc-select-btn,
+  html .gallery-search {
+    min-height: 40px;
+  }
+
+  html .backend-switch button,
+  html .chip-btn {
+    min-height: 36px;
+  }
+
+  html .ghost-btn,
+  html .icon-btn,
+  html .chip-btn {
+    min-width: 36px;
+  }
+
+  html .conversation-delete {
+    width: 36px;
+    height: 36px;
+    opacity: 1;
   }
 }
 

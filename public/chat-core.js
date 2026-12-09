@@ -211,8 +211,205 @@
     }
   }
 
+  function createSelectUi(prefix = "chat-select") {
+    const controls = new Map();
+
+    function getSelect(button) {
+      return button ? controls.get(button) || null : null;
+    }
+
+    function selectValue(button) {
+      return getSelect(button)?.value || "";
+    }
+
+    function selectedIndex(control) {
+      const index = control.items.findIndex((item) => item.value === control.value);
+      return index >= 0 ? index : 0;
+    }
+
+    function setActiveOption(control, index) {
+      const options = Array.from(control.menu.children);
+      if (!options.length) {
+        control.active = -1;
+        return;
+      }
+      const next = Math.max(0, Math.min(options.length - 1, index));
+      for (const option of options) option.classList.remove("is-active");
+      options[next].classList.add("is-active");
+      control.active = next;
+      options[next].focus({ preventScroll: true });
+      options[next].scrollIntoView({ block: "nearest" });
+    }
+
+    function openSelect(control, index) {
+      if (!control || control.button.disabled || !control.items.length) return;
+      for (const other of controls.values()) {
+        if (other !== control) closeSelect(other);
+      }
+      control.menu.hidden = false;
+      control.wrap.classList.add("is-open");
+      control.button.setAttribute("aria-expanded", "true");
+
+      const buttonRect = control.button.getBoundingClientRect();
+      const menuWidth = Math.min(control.menu.getBoundingClientRect().width, window.innerWidth - 16);
+      control.menu.style.left = `${Math.max(8, Math.min(buttonRect.left, window.innerWidth - menuWidth - 8))}px`;
+      control.menu.style.right = "auto";
+      control.menu.style.top = "auto";
+      control.menu.style.bottom = `${Math.max(8, window.innerHeight - buttonRect.top + 6)}px`;
+
+      setActiveOption(control, typeof index === "number" ? index : selectedIndex(control));
+    }
+
+    function closeSelect(control, { focus = false } = {}) {
+      if (!control || control.menu.hidden) return;
+      control.menu.hidden = true;
+      control.wrap.classList.remove("is-open");
+      control.button.setAttribute("aria-expanded", "false");
+      if (focus) control.button.focus({ preventScroll: true });
+    }
+
+    function commitSelect(control, index) {
+      const item = control.items[index];
+      if (!item) return;
+      const changed = item.value !== control.value;
+      control.value = item.value;
+      control.valueEl.textContent = item.label;
+      control.button.title = item.title || item.label;
+      for (const option of control.menu.children) {
+        const selected = option.dataset.value === item.value;
+        option.setAttribute("aria-selected", String(selected));
+        const check = option.querySelector(`.${prefix}-option-check`);
+        if (check) check.hidden = !selected;
+      }
+      closeSelect(control, { focus: true });
+      if (changed) control.onChange?.(item.value);
+    }
+
+    function setSelectOptions(control, items, value, disabled = false) {
+      if (!control) return;
+      control.items = items;
+      control.value = value;
+      const selected = items.find((item) => item.value === value);
+      control.valueEl.textContent = selected?.label || "";
+      control.button.title = selected?.title || selected?.label || "";
+      control.button.disabled = Boolean(disabled);
+      if (control.button.disabled) closeSelect(control);
+
+      const fragment = document.createDocumentFragment();
+      items.forEach((item, index) => {
+        const option = document.createElement("div");
+        option.className = `${prefix}-option`;
+        option.dataset.value = item.value;
+        option.dataset.index = String(index);
+        option.setAttribute("role", "option");
+        option.setAttribute("aria-selected", String(item.value === value));
+        option.tabIndex = -1;
+        if (item.title) option.title = item.title;
+
+        const label = document.createElement("span");
+        label.className = `${prefix}-option-label`;
+        label.textContent = item.label;
+
+        const check = document.createElement("span");
+        check.className = `${prefix}-option-check`;
+        check.setAttribute("aria-hidden", "true");
+        check.textContent = "✓";
+        check.hidden = item.value !== value;
+
+        option.append(label, check);
+        fragment.append(option);
+      });
+      control.menu.replaceChildren(fragment);
+      closeSelect(control);
+    }
+
+    function setSelectDisabled(button, disabled) {
+      const control = getSelect(button);
+      if (!control) return;
+      control.button.disabled = Boolean(disabled);
+      if (control.button.disabled) closeSelect(control);
+    }
+
+    function setupSelect(button, onChange) {
+      if (!button) return null;
+      const wrap = button.closest(`.${prefix}`);
+      const menu = wrap?.querySelector(`.${prefix}-menu`);
+      const valueEl = button.querySelector(`.${prefix}-value`);
+      if (!wrap || !menu || !valueEl) return null;
+
+      const control = { button, wrap, menu, valueEl, items: [], value: "", active: -1, onChange };
+      controls.set(button, control);
+
+      button.addEventListener("click", () => {
+        if (button.disabled) return;
+        if (menu.hidden) openSelect(control);
+        else closeSelect(control, { focus: true });
+      });
+
+      button.addEventListener("keydown", (event) => {
+        if (button.disabled) return;
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          if (menu.hidden) {
+            openSelect(control, event.key === "ArrowUp" ? control.items.length - 1 : selectedIndex(control));
+          } else {
+            setActiveOption(control, control.active + (event.key === "ArrowDown" ? 1 : -1));
+          }
+          return;
+        }
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          if (menu.hidden) openSelect(control);
+          else commitSelect(control, control.active);
+          return;
+        }
+        if (event.key === "Escape" && !menu.hidden) {
+          event.preventDefault();
+          closeSelect(control, { focus: true });
+        }
+      });
+
+      menu.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          setActiveOption(control, control.active + (event.key === "ArrowDown" ? 1 : -1));
+        } else if (event.key === "Home" || event.key === "End") {
+          event.preventDefault();
+          setActiveOption(control, event.key === "Home" ? 0 : control.items.length - 1);
+        } else if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          commitSelect(control, control.active);
+        } else if (event.key === "Escape") {
+          event.preventDefault();
+          closeSelect(control, { focus: true });
+        } else if (event.key === "Tab") {
+          closeSelect(control);
+        }
+      });
+
+      menu.addEventListener("click", (event) => {
+        const option = event.target instanceof Element ? event.target.closest(`.${prefix}-option`) : null;
+        if (!option || !menu.contains(option)) return;
+        commitSelect(control, Number(option.dataset.index));
+      });
+
+      return control;
+    }
+
+    return Object.freeze({
+      closeSelect,
+      controls,
+      getSelect,
+      selectValue,
+      setSelectDisabled,
+      setSelectOptions,
+      setupSelect,
+    });
+  }
+
   window.ChatCore = Object.freeze({
     api,
+    createSelectUi,
     escapeHtml,
     findFormaBlocks,
     formatBytes,

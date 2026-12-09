@@ -3,6 +3,7 @@ const $ = (id) => document.getElementById(id);
 const els = {
   code: $("code"),
   lineNumbers: $("lineNumbers"),
+  codeHighlight: $("codeHighlight"),
   lineCount: $("lineCount"),
   charCount: $("charCount"),
   saveState: $("saveState"),
@@ -144,14 +145,13 @@ const FALLBACK_EXAMPLE = {
   code: "flange = box(4, 2, 0.4)\n  | cut(cyl(0.5, 1))\n  | cut(cyl(0.25, 1), at=[(-1.4,-0.5,0), (1.4,0.5,0)])",
 };
 
-const TRANSLATIONS = {
+const TRANSLATIONS = window.I18N.create({
   en: {
     "document.title": "Devill Studio — Headless 3D Workbench",
     "document.description": "Local dashboard for Forma, the pure-Rust headless 3D modeling engine.",
     tagline: "Headless 3D workbench · local session",
     engineTitle: "Modeling engine",
     backendStatus: "Backend status",
-    languageLabel: "Language",
     paneSwitchLabel: "Editor or chat",
     paneEditor: "Editor",
     paneChat: "Chat",
@@ -170,34 +170,15 @@ const TRANSLATIONS = {
     replaceTitle: "Replace the model in the editor?",
     replaceText: "The editor contains other work. It will be backed up first, then replaced with “{name}”. You can undo right after.",
     replaceAction: "Replace model",
-    cancel: "Cancel",
-    galleryButton: "Gallery",
-    galleryOpen: "Open saved 3D results",
-    galleryEyebrow: "Archive",
-    galleryTitle: "3D gallery",
-    chatButton: "Chat",
-    chatOpen: "Open AI chat",
-    settingsOpen: "Open settings",
-    settingsEyebrow: "Workspace",
-    settingsTitle: "Settings",
-    settingsTabsLabel: "Settings sections",
-    settingsTabGeneral: "General",
-    settingsTabChat: "Chat",
-    settingsTabMcp: "MCP",
-    settingsTabForma: "Forma",
-    settingsTabData: "Data",
-    close: "Close",
     scene: "Scene",
     assembly: "Assembly",
     runToInspect: "Run a model to inspect its parts.",
     engine: "Engine",
     engineCopy: "Pure-Rust kernel, zero-GPU renderer. Everything runs on this machine.",
-    modelScript: "Model script",
     open: "Open",
     openTitle: "Open a .forma file",
     save: "Save",
     saveTitle: "Download this script (Ctrl+S)",
-    copy: "Copy",
     copyTitle: "Copy script",
     new: "New",
     newTitle: "Start a new script",
@@ -223,14 +204,6 @@ const TRANSLATIONS = {
     chars: "chars",
     customScript: "custom script",
     autosaved: "Autosaved locally",
-    view: "View",
-    viewIso: "Isometric",
-    viewQuad: "Quad",
-    viewFront: "Front",
-    viewBack: "Back",
-    viewRight: "Right",
-    viewLeft: "Left",
-    viewTop: "Top",
     render: "Render",
     renderTab: "Render",
     allParts: "All parts",
@@ -456,7 +429,6 @@ const TRANSLATIONS = {
     tagline: "Ruang kerja 3D headless · sesi lokal",
     engineTitle: "Engine pemodelan",
     backendStatus: "Status backend",
-    languageLabel: "Bahasa",
     paneSwitchLabel: "Editor atau chat",
     paneEditor: "Editor",
     paneChat: "Chat",
@@ -475,34 +447,15 @@ const TRANSLATIONS = {
     replaceTitle: "Ganti model di editor?",
     replaceText: "Editor berisi pekerjaan lain. Pekerjaan itu akan dicadangkan dulu, lalu diganti dengan “{name}”. Kamu bisa membatalkannya sesudahnya.",
     replaceAction: "Ganti model",
-    cancel: "Batal",
-    galleryButton: "Galeri",
-    galleryOpen: "Buka hasil 3D tersimpan",
-    galleryEyebrow: "Arsip",
-    galleryTitle: "Galeri 3D",
-    chatButton: "Chat",
-    chatOpen: "Buka chat AI",
-    settingsOpen: "Buka pengaturan",
-    settingsEyebrow: "Ruang kerja",
-    settingsTitle: "Pengaturan",
-    settingsTabsLabel: "Bagian pengaturan",
-    settingsTabGeneral: "Umum",
-    settingsTabChat: "Chat",
-    settingsTabMcp: "MCP",
-    settingsTabForma: "Forma",
-    settingsTabData: "Data",
-    close: "Tutup",
     scene: "Scene",
     assembly: "Rakitan",
     runToInspect: "Jalankan model untuk memeriksa part-nya.",
     engine: "Engine",
     engineCopy: "Kernel pure-Rust, renderer tanpa GPU. Semua berjalan di mesin ini.",
-    modelScript: "Script model",
     open: "Buka",
     openTitle: "Buka file .forma",
     save: "Simpan",
     saveTitle: "Unduh script ini (Ctrl+S)",
-    copy: "Salin",
     copyTitle: "Salin script",
     new: "Baru",
     newTitle: "Mulai script baru",
@@ -528,14 +481,6 @@ const TRANSLATIONS = {
     chars: "karakter",
     customScript: "script kustom",
     autosaved: "Tersimpan otomatis secara lokal",
-    view: "Tampilan",
-    viewIso: "Isometrik",
-    viewQuad: "Quad",
-    viewFront: "Depan",
-    viewBack: "Belakang",
-    viewRight: "Kanan",
-    viewLeft: "Kiri",
-    viewTop: "Atas",
     render: "Render",
     renderTab: "Render",
     allParts: "Semua part",
@@ -755,7 +700,7 @@ const TRANSLATIONS = {
     "contact.NearGap": "Celah dekat",
     "contact.Disjoint": "Terpisah",
   },
-};
+});
 
 const state = {
   examples: [],
@@ -775,8 +720,6 @@ const state = {
   pendingPart: null,
   lineCount: 1,
   wrap: false,
-  findMatches: [],
-  findIndex: 0,
   lang: "id",
   status: { kind: "pending", key: "connecting" },
   saveKey: "saved",
@@ -1052,19 +995,16 @@ function persist({ immediate = false } = {}) {
 
 function savePrefs() {
   try {
-    localStorage.setItem(
-      STORAGE_PREFS,
-      JSON.stringify({
-        view: els.view.value,
-        size: els.size.value,
-        scene: els.scene.checked,
-        wrap: state.wrap,
-        lang: state.lang,
-        unit: els.formaUnit.value,
-        strict: els.formaStrict.checked,
-        dialect: els.formaDialect.value,
-      }),
-    );
+    const prefs = JSON.parse(localStorage.getItem(STORAGE_PREFS) || "{}");
+    prefs.view = els.view.value;
+    prefs.size = els.size.value;
+    prefs.scene = els.scene.checked;
+    prefs.wrap = state.wrap;
+    prefs.lang = state.lang;
+    prefs.unit = els.formaUnit.value;
+    prefs.strict = els.formaStrict.checked;
+    prefs.dialect = els.formaDialect.value;
+    localStorage.setItem(STORAGE_PREFS, JSON.stringify(prefs));
   } catch {
     // Ignore storage failures.
   }
@@ -1370,6 +1310,22 @@ function requestExample(key) {
 
 /* ---------- Editor ---------- */
 
+function syncEditorHighlightLayout() {
+  if (!els.codeHighlight) return;
+  const wrap = els.dropZone.classList.contains("wrap");
+  els.codeHighlight.style.left = wrap ? "0px" : `${els.lineNumbers.offsetWidth}px`;
+  els.codeHighlight.style.width = `${els.code.clientWidth}px`;
+  els.codeHighlight.scrollTop = els.code.scrollTop;
+  els.codeHighlight.scrollLeft = els.code.scrollLeft;
+}
+
+function renderEditorHighlight() {
+  if (!els.codeHighlight || !window.FormaHighlight) return;
+  els.codeHighlight.innerHTML = `${window.FormaHighlight.highlight(els.code.value)}\n`;
+  els.dropZone.classList.add("has-highlight");
+  syncEditorHighlightLayout();
+}
+
 function updateEditorMeta() {
   const value = els.code.value;
   const lines = value.split("\n").length;
@@ -1381,6 +1337,7 @@ function updateEditorMeta() {
   els.charCount.textContent = numberFormat.format(value.length);
   els.editorPanel.classList.toggle("long-code", lines > 14);
   els.lineNumbers.scrollTop = els.code.scrollTop;
+  renderEditorHighlight();
 }
 
 function setSaveState(key) {
@@ -1394,6 +1351,7 @@ function applyWrap(value, { persist = false } = {}) {
   els.dropZone.classList.toggle("wrap", state.wrap);
   els.code.setAttribute("wrap", state.wrap ? "soft" : "off");
   if (state.wrap) els.code.scrollLeft = 0;
+  syncEditorHighlightLayout();
   if (persist) savePrefs();
 }
 
@@ -1418,7 +1376,7 @@ function detectActiveExample() {
 function handleEditorInput() {
   updateEditorMeta();
   detectActiveExample();
-  refreshFind();
+  find.refresh();
   persist();
   setSaveState("saved");
 }
@@ -1432,125 +1390,23 @@ function insertTab() {
 
 /* ---------- Find & replace ---------- */
 
-function collectFindMatches() {
-  const query = els.findInput.value;
-  const text = els.code.value;
-  state.findMatches = [];
-  if (query) {
-    const haystack = text.toLowerCase();
-    const needle = query.toLowerCase();
-    let index = 0;
-    while ((index = haystack.indexOf(needle, index)) !== -1) {
-      state.findMatches.push(index);
-      index += Math.max(1, needle.length);
-    }
-  }
-  if (state.findIndex >= state.findMatches.length) state.findIndex = 0;
-  return state.findMatches;
-}
-
-function updateFindUi() {
-  const total = state.findMatches.length;
-  els.findCount.textContent = !els.findInput.value
-    ? ""
-    : total
-      ? `${state.findIndex + 1}/${total}`
-      : t("findNoResults");
-  for (const button of [els.findPrev, els.findNext, els.replaceOne, els.replaceAll]) {
-    button.disabled = total === 0;
-  }
-}
-
-function selectFindMatch() {
-  const query = els.findInput.value;
-  const start = state.findMatches[state.findIndex];
-  if (!query || start == null) return;
-  els.code.setSelectionRange(start, start + query.length);
-  const line = els.code.value.slice(0, start).split("\n").length;
-  const lineHeight = Number.parseFloat(getComputedStyle(els.code).lineHeight) || 21;
-  const target = (line - 1) * lineHeight;
-  if (target < els.code.scrollTop) {
-    els.code.scrollTop = Math.max(0, target - 8);
-  } else if (target > els.code.scrollTop + els.code.clientHeight - lineHeight * 2) {
-    els.code.scrollTop = target - els.code.clientHeight / 2;
-  }
-}
-
-function refreshFind() {
-  if (els.findBar.hidden) return;
-  collectFindMatches();
-  updateFindUi();
-}
-
-function stepFind(delta) {
-  collectFindMatches();
-  if (!state.findMatches.length) {
-    updateFindUi();
-    return;
-  }
-  state.findIndex = (state.findIndex + delta + state.findMatches.length) % state.findMatches.length;
-  updateFindUi();
-  selectFindMatch();
-}
-
-function openFind({ replace = false } = {}) {
-  const target = replace ? els.replaceInput : els.findInput;
-  if (!els.findBar.hidden) {
-    target.focus();
-    target.select();
-    return;
-  }
-  els.findBar.hidden = false;
-  els.findBtn.setAttribute("aria-expanded", "true");
-  const selected = els.code.value.slice(els.code.selectionStart, els.code.selectionEnd);
-  if (selected && selected.length <= 120 && !selected.includes("\n")) {
-    els.findInput.value = selected;
-  }
-  state.findIndex = 0;
-  collectFindMatches();
-  updateFindUi();
-  target.focus();
-  target.select();
-}
-
-function closeFind({ focus = true } = {}) {
-  if (els.findBar.hidden) return;
-  els.findBar.hidden = true;
-  els.findBtn.setAttribute("aria-expanded", "false");
-  if (focus) els.code.focus();
-}
-
-function replaceFindMatch() {
-  collectFindMatches();
-  if (!state.findMatches.length) return;
-  const query = els.findInput.value;
-  const start = state.findMatches[state.findIndex];
-  els.code.setRangeText(els.replaceInput.value, start, start + query.length, "end");
-  handleEditorInput();
-  collectFindMatches();
-  const nextFrom = start + els.replaceInput.value.length;
-  const nextIndex = state.findMatches.findIndex((position) => position >= nextFrom);
-  state.findIndex = nextIndex === -1 ? 0 : nextIndex;
-  updateFindUi();
-  selectFindMatch();
-  els.findInput.focus();
-}
-
-function replaceAllFind() {
-  const query = els.findInput.value;
-  if (!query) return;
-  const count = collectFindMatches().length;
-  if (!count) return;
-  const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-  els.code.value = els.code.value.replace(pattern, () => els.replaceInput.value);
-  handleEditorInput();
-  collectFindMatches();
-  state.findIndex = 0;
-  updateFindUi();
-  selectFindMatch();
-  els.findInput.focus();
-  showToast(t("findReplaced", { count: numberFormat.format(count) }));
-}
+const find = window.EditorFind.create({
+  code: els.code,
+  findBar: els.findBar,
+  findBtn: els.findBtn,
+  findClose: els.findClose,
+  findInput: els.findInput,
+  findCount: els.findCount,
+  findPrev: els.findPrev,
+  findNext: els.findNext,
+  replaceInput: els.replaceInput,
+  replaceOne: els.replaceOne,
+  replaceAll: els.replaceAll,
+  onEdit: handleEditorInput,
+  translate: t,
+  formatCount: (value) => numberFormat.format(value),
+  notify: (message) => showToast(message),
+});
 
 function saveScript() {
   const name = state.activeExample ? `${state.activeExample}.forma` : "model.forma";
@@ -3051,38 +2907,6 @@ function bindEvents() {
   }
 
   els.wrapBtn.addEventListener("click", () => applyWrap(!state.wrap, { persist: true }));
-  els.findBtn.addEventListener("click", () => {
-    if (els.findBar.hidden) openFind();
-    else closeFind();
-  });
-  els.findClose.addEventListener("click", () => closeFind());
-  els.findPrev.addEventListener("click", () => stepFind(-1));
-  els.findNext.addEventListener("click", () => stepFind(1));
-  els.replaceOne.addEventListener("click", replaceFindMatch);
-  els.replaceAll.addEventListener("click", replaceAllFind);
-  els.findInput.addEventListener("input", () => {
-    state.findIndex = 0;
-    collectFindMatches();
-    updateFindUi();
-  });
-  els.findInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      stepFind(event.shiftKey ? -1 : 1);
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      closeFind();
-    }
-  });
-  els.replaceInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      replaceFindMatch();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      closeFind();
-    }
-  });
   els.editorRef.addEventListener("click", (event) => {
     const button = event.target.closest("button[data-snippet]");
     if (button) insertSnippet(button.dataset.snippet);
@@ -3091,7 +2915,11 @@ function bindEvents() {
   els.code.addEventListener("input", handleEditorInput);
   els.code.addEventListener("scroll", () => {
     els.lineNumbers.scrollTop = els.code.scrollTop;
+    syncEditorHighlightLayout();
   });
+  if (typeof ResizeObserver === "function") {
+    new ResizeObserver(syncEditorHighlightLayout).observe(els.code);
+  }
   els.code.addEventListener("keydown", (event) => {
     if (event.key === "Tab") {
       event.preventDefault();
@@ -3107,17 +2935,17 @@ function bindEvents() {
     const modifier = event.ctrlKey || event.metaKey;
     if (modifier && event.key.toLowerCase() === "f") {
       event.preventDefault();
-      openFind();
+      find.open();
       return;
     }
     if (modifier && event.key.toLowerCase() === "h") {
       event.preventDefault();
-      openFind({ replace: true });
+      find.open({ replace: true });
       return;
     }
     if (event.key === "Escape" && !els.findBar.hidden) {
       event.preventDefault();
-      closeFind();
+      find.close();
       return;
     }
     if (modifier && event.key === "Enter") {

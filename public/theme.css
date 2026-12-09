@@ -1,0 +1,265 @@
+/* ---------- Light theme ---------- */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #eef3f8;
+  --bg-soft: #e6edf4;
+  --panel: #ffffff;
+  --panel-2: #f3f7fb;
+  --panel-3: #e8eff6;
+  --line: #c6d4e1;
+  --line-soft: #dbe5ee;
+  --text: #14212b;
+  --muted: #4d6273;
+  --faint: #52697c;
+  --accent: #0b6478;
+  --accent-soft: rgba(11, 100, 120, 0.12);
+  --accent-line: rgba(11, 100, 120, 0.38);
+  --warn: #9a5b00;
+  --warn-soft: rgba(255, 180, 84, 0.16);
+  --warn-line: rgba(154, 91, 0, 0.35);
+  --mint: #047857;
+  --mint-soft: rgba(4, 120, 87, 0.1);
+  --danger: #b42323;
+  --danger-soft: rgba(180, 35, 35, 0.08);
+  --shadow: 0 18px 44px rgba(26, 55, 80, 0.16);
+}
+
+:root[data-theme="light"] .backdrop {
+  background:
+    radial-gradient(1000px 560px at 10% -12%, rgba(14, 116, 144, 0.1), transparent 62%),
+    radial-gradient(900px 520px at 96% -4%, rgba(4, 120, 87, 0.06), transparent 58%),
+    linear-gradient(rgba(20, 33, 43, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 33, 43, 0.035) 1px, transparent 1px);
+  background-size: auto, auto, 44px 44px, 44px 44px;
+}
+
+:root[data-theme="light"] .topbar {
+  background: rgba(255, 255, 255, 0.84);
+  border-bottom-color: rgba(20, 33, 43, 0.08);
+}
+
+:root[data-theme="light"] .panel {
+  background: linear-gradient(180deg, #ffffff, #f7fafc);
+}
+
+:root[data-theme="light"] .stage {
+  background:
+    radial-gradient(58% 42% at 50% 74%, rgba(120, 150, 180, 0.18), transparent 72%),
+    radial-gradient(72% 82% at 50% 12%, rgba(255, 255, 255, 0.55), transparent 70%),
+    #f1f6fa;
+}
+
+:root[data-theme="light"] .stage::before {
+  background:
+    linear-gradient(rgba(20, 33, 43, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20, 33, 43, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px, 24px 24px;
+}
+
+:root[data-theme="light"] .stage::after {
+  background:
+    radial-gradient(42% 18% at 50% 88%, rgba(30, 55, 80, 0.14), transparent 72%),
+    linear-gradient(to top, rgba(30, 55, 80, 0.06), transparent);
+}
+
+:root[data-theme="light"] .stage-btn:hover {
+  background: rgba(20, 33, 43, 0.06);
+}
+
+:root[data-theme="light"] .status-pill,
+:root[data-theme="light"] .engine-chip,
+:root[data-theme="light"] .provider-chip,
+:root[data-theme="light"] .lang-switch {
+  background: rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme="light"] .example-card {
+  background: rgba(255, 255, 255, 0.78);
+}
+
+:root[data-theme="light"] .example-card.active {
+  background: var(--accent-soft);
+}
+
+:root[data-theme="light"] .editor-shell {
+  background: #fbfdff;
+}
+
+:root[data-theme="light"] .editor-shell.has-highlight .code-input {
+  color: transparent;
+}
+
+:root[data-theme="light"] .line-numbers {
+  background: #eef4f9;
+  color: #52697c;
+}
+
+:root[data-theme="light"] .find-bar {
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 12px 30px rgba(26, 55, 80, 0.18);
+}
+
+:root[data-theme="light"] .find-input {
+  background: #ffffff;
+}
+
+:root[data-theme="light"] .drop-hint,
+:root[data-theme="light"] .editor-ref {
+  background: rgba(244, 249, 253, 0.9);
+}
+
+:root[data-theme="light"] .stage-tools,
+:root[data-theme="light"] .stage-meta,
+:root[data-theme="light"] .stage-axis {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+:root[data-theme="light"] .loader {
+  background: rgba(244, 249, 253, 0.82);
+}
+
+:root[data-theme="light"] .stat,
+:root[data-theme="light"] .details,
+:root[data-theme="light"] .details-grid div,
+:root[data-theme="light"] .observation {
+  background: rgba(244, 249, 253, 0.9);
+}
+
+:root[data-theme="light"] .forma-options,
+:root[data-theme="light"] .forma-summary,
+:root[data-theme="light"] .forma-feature,
+:root[data-theme="light"] .forma-fact,
+:root[data-theme="light"] .forma-details,
+:root[data-theme="light"] .forma-drop,
+:root[data-theme="light"] .forma-import,
+:root[data-theme="light"] .forma-asset,
+:root[data-theme="light"] .forma-foot {
+  background: rgba(246, 250, 253, 0.92);
+}
+
+:root[data-theme="light"] .forma-spec {
+  background: #f1f6fa;
+}
+
+:root[data-theme="light"] .toast {
+  background: #17303f;
+  color: #f4f8fb;
+}
+
+:root[data-theme="light"] .gallery-toolbar {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+:root[data-theme="light"] .gallery-card {
+  background: linear-gradient(180deg, #ffffff, #f7fafc);
+}
+
+:root[data-theme="light"] .gallery-stat,
+:root[data-theme="light"] .preview-fact,
+:root[data-theme="light"] .preview-part {
+  background: rgba(244, 249, 253, 0.92);
+}
+
+:root[data-theme="light"] .chat-rail {
+  background: #f7fafc;
+}
+
+:root[data-theme="light"] .rail-backdrop {
+  background: rgba(20, 40, 60, 0.32);
+}
+
+:root[data-theme="light"] .rail-foot,
+:root[data-theme="light"] .chat-head {
+  background: rgba(246, 250, 253, 0.9);
+}
+
+:root[data-theme="light"] .chat-attachment,
+:root[data-theme="light"] .composer,
+:root[data-theme="light"] .sc-attachment,
+:root[data-theme="light"] .sc-composer {
+  background: rgba(255, 255, 255, 0.94);
+}
+
+:root[data-theme="light"] .markdown code {
+  background: #eef4f9;
+}
+
+:root[data-theme="light"] .tok-comment { color: #6b7f92; }
+:root[data-theme="light"] .tok-string { color: #0f766e; }
+:root[data-theme="light"] .tok-number { color: #b45309; }
+:root[data-theme="light"] .tok-keyword { color: #0e7490; }
+:root[data-theme="light"] .tok-function { color: #1d4ed8; }
+:root[data-theme="light"] .tok-attr { color: #7e22ce; }
+:root[data-theme="light"] .tok-operator { color: #475569; }
+:root[data-theme="light"] .tok-punctuation { color: #55697c; }
+
+:root[data-theme="light"] .code-block {
+  background: #f8fbfd;
+}
+
+:root[data-theme="light"] .code-head {
+  background: rgba(238, 244, 249, 0.9);
+}
+
+:root[data-theme="light"] .tool-card {
+  background: rgba(246, 250, 253, 0.92);
+}
+
+:root[data-theme="light"] .tool-row pre {
+  background: #f1f6fa;
+}
+
+:root[data-theme="light"] .chat-select-menu,
+:root[data-theme="light"] .sc-select-menu {
+  background: #ffffff;
+}
+
+:root[data-theme="light"] .mcp-command,
+:root[data-theme="light"] .mcp-generic pre {
+  background: #eef4f9;
+}
+
+:root[data-theme="light"] ::selection {
+  background: rgba(14, 116, 144, 0.2);
+}
+
+:root[data-theme="light"] .code-input::selection {
+  background: rgba(14, 116, 144, 0.22);
+}
+
+:root[data-theme="light"] *::-webkit-scrollbar-thumb {
+  background: #b8c7d4;
+}
+
+:root[data-theme="light"] .example-use:hover,
+:root[data-theme="light"] .primary-btn:hover,
+:root[data-theme="light"] .gallery-open:hover,
+:root[data-theme="light"] .confirm-dialog .primary-btn:hover,
+:root[data-theme="light"] .send-btn:hover,
+:root[data-theme="light"] .sc-send:hover {
+  border-color: #67e8f9;
+  background: #67e8f9;
+}
+
+:root[data-theme="light"] .primary-btn,
+:root[data-theme="light"] .gallery-open,
+:root[data-theme="light"] .send-btn,
+:root[data-theme="light"] .sc-send {
+  border-color: #0891b2;
+  background: #22d3ee;
+  color: #042027;
+}
+
+:root[data-theme="light"] .examples-dialog::backdrop,
+:root[data-theme="light"] .confirm-dialog::backdrop,
+:root[data-theme="light"] .forma-dialog::backdrop,
+:root[data-theme="light"] .embed-dialog::backdrop,
+:root[data-theme="light"] .preview-dialog::backdrop {
+  background: rgba(20, 40, 60, 0.38);
+}
+
+/* Theme toggle icon: sun in dark mode, moon in light mode. */
+.theme-btn .icon-moon { display: none; }
+:root[data-theme="light"] .theme-btn .icon-sun { display: none; }
+:root[data-theme="light"] .theme-btn .icon-moon { display: block; }
