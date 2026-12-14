@@ -950,3 +950,54 @@ html.embed-mode .settings-actions .primary-btn { min-height: 32px; padding: 6px 
   html.embed-mode .settings-engine,
   html.embed-mode .settings-integrations { grid-column: auto; }
 }
+
+/* ---------- Phone layout ---------- */
+
+@media (max-width: 620px) {
+  .settings-tabs {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .settings-tabs::-webkit-scrollbar { display: none; }
+  .settings-tab { flex: 0 0 auto; min-height: 44px; font-size: 12px; }
+
+  .chat-provider-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .chat-provider-tabs::-webkit-scrollbar { display: none; }
+  .chat-provider-tab { flex: 0 0 auto; min-height: 44px; padding: 6px 12px; font-size: 12px; }
+}
+
+@media (max-width: 760px) {
+  html .settings-head p,
+  html .settings-field > span,
+  html .settings-switch-copy small,
+  html .settings-note,
+  html .chat-field > span,
+  html .chat-account-meta,
+  html .data-location span,
+  html .data-facts dt,
+  html.embed-mode .settings-head p,
+  html.embed-mode .settings-field > span,
+  html.embed-mode .settings-note,
+  html.embed-mode .chat-field > span { font-size: 13px; }
+
+  html .settings-field b,
+  html.embed-mode .settings-field b { font-size: 14.5px; }
+
+  html .chat-field select,
+  html .chat-field input,
+  html .chat-field textarea,
+  html.embed-mode .chat-field select,
+  html.embed-mode .chat-field input,
+  html.embed-mode .chat-field textarea {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  html .chat-field textarea,
+  html.embed-mode .chat-field textarea { min-height: 76px; }
+}

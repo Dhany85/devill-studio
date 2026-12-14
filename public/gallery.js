@@ -1144,6 +1144,21 @@ function bindEvents() {
   els.previewClose.addEventListener("click", () => els.previewDialog.close());
   els.previewPrev.addEventListener("click", () => movePreview(-1));
   els.previewNext.addEventListener("click", () => movePreview(1));
+  let swipeStart = null;
+  els.previewImage.addEventListener("pointerdown", (event) => {
+    swipeStart = { x: event.clientX, y: event.clientY };
+  });
+  els.previewImage.addEventListener("pointerup", (event) => {
+    if (!swipeStart) return;
+    const dx = event.clientX - swipeStart.x;
+    const dy = event.clientY - swipeStart.y;
+    swipeStart = null;
+    if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    movePreview(dx < 0 ? 1 : -1);
+  });
+  els.previewImage.addEventListener("pointercancel", () => {
+    swipeStart = null;
+  });
   els.previewOpen.addEventListener("click", () => {
     const item = previewItem();
     if (item) openInStudio(item, els.previewOpen);

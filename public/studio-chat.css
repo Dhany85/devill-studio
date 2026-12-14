@@ -618,3 +618,30 @@
   .file-tools .tool-label { display: none; }
   .pane-btn { padding: 3px 7px; }
 }
+
+@media (pointer: coarse) {
+  .sc-history-delete { width: 40px; height: 40px; opacity: 1; }
+}
+
+@media (max-width: 460px) {
+  #scRouteWrap,
+  #scAgentWrap { display: none; }
+  #scUpload,
+  #scAttach {
+    width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 760px) {
+  .sc-composer textarea { min-height: 44px; font-size: 14px; }
+  .sc-chip { font-size: 13px; }
+  #scAttach { width: 44px; min-height: 44px; padding: 4px 6px; justify-content: center; }
+  .sc-select-btn { font-size: 13px; }
+  .sc-send,
+  .sc-stop { font-size: 13px; }
+  .sc-select-option { min-height: 44px; padding: 9px 8px; font-size: 13px; }
+  .sc-messages .message-status { font-size: 13px; }
+}

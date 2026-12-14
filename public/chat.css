@@ -1046,3 +1046,32 @@
   .message-scroll { padding-top: 10px; }
   .composer-wrap { padding-top: 3px; }
 }
+
+@media (max-width: 720px) {
+  .composer textarea { min-height: 44px; font-size: 14px; }
+  .chip-btn { font-size: 13px; padding: 4px 8px; }
+  .composer-select select,
+  .composer-select input { min-height: 44px; font-size: 13.5px; }
+  .chat-select-btn { font-size: 13px; }
+  .send-btn,
+  .stop-btn { font-size: 13px; }
+  .user-bubble,
+  .markdown { font-size: 14px; }
+  .chat-head-actions .icon-btn { width: 44px; height: 44px; }
+  .code-block pre { font-size: 13px; }
+  .composer-hint { display: none; }
+  #attachStudio { width: 44px; }
+  .chat-select-option { min-height: 44px; padding: 9px 8px; font-size: 13px; }
+}
+
+@media (max-width: 460px) {
+  #routeWrap,
+  #agentWrap { display: none; }
+  #uploadBtn {
+    width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    justify-content: center;
+  }
+  #attachStudio { width: 44px; min-height: 44px; }
+}

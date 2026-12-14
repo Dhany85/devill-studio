@@ -10,6 +10,7 @@ const els = {
   exampleNote: $("exampleNote"),
   exampleGrid: $("exampleGrid"),
   exampleCount: $("exampleCount"),
+  exampleSearch: $("exampleSearch"),
   examplesBtn: $("examplesBtn"),
   examplesDialog: $("examplesDialog"),
   examplesClose: $("examplesClose"),
@@ -165,6 +166,7 @@ const TRANSLATIONS = window.I18N.create({
     examplesOpen: "Open starter models",
     examplesEyebrow: "Gallery",
     examplesLead: "Start from a tested model. Every example uses Forma-Pipe and opens directly in the editor.",
+    exampleSearch: "Search models…",
     useExample: "Use model",
     exampleActive: "In use",
     exampleBadge: "Active",
@@ -442,6 +444,7 @@ const TRANSLATIONS = window.I18N.create({
     examplesOpen: "Buka model contoh",
     examplesEyebrow: "Galeri",
     examplesLead: "Mulai dari model yang sudah teruji. Setiap contoh memakai Forma-Pipe dan bisa langsung dibuka di editor.",
+    exampleSearch: "Cari model…",
     useExample: "Gunakan model",
     exampleActive: "Sedang digunakan",
     exampleBadge: "Aktif",
@@ -722,6 +725,7 @@ const state = {
   pendingPart: null,
   lineCount: 1,
   wrap: false,
+  exampleQuery: "",
   lang: "id",
   status: { kind: "pending", key: "connecting" },
   saveKey: "saved",
@@ -780,6 +784,9 @@ function applyLanguage(lang, { persist = false } = {}) {
   }
   for (const node of document.querySelectorAll("[data-i18n-alt]")) {
     node.alt = t(node.dataset.i18nAlt);
+  }
+  for (const node of document.querySelectorAll("[data-i18n-placeholder]")) {
+    node.placeholder = t(node.dataset.i18nPlaceholder);
   }
 
   numberFormat = new Intl.NumberFormat(locale);
@@ -1013,6 +1020,7 @@ function savePrefs() {
 }
 
 function loadPrefs() {
+  let storedWrap = false;
   try {
     const prefs = JSON.parse(localStorage.getItem(STORAGE_PREFS) || "{}");
     if (prefs.view && Array.from(els.view.options).some((option) => option.value === prefs.view)) {
@@ -1022,7 +1030,10 @@ function loadPrefs() {
       els.size.value = prefs.size;
     }
     if (typeof prefs.scene === "boolean") els.scene.checked = prefs.scene;
-    if (typeof prefs.wrap === "boolean") state.wrap = prefs.wrap;
+    if (typeof prefs.wrap === "boolean") {
+      state.wrap = prefs.wrap;
+      storedWrap = true;
+    }
     if (prefs.lang === "en" || prefs.lang === "id") state.lang = prefs.lang;
     if (prefs.unit && Array.from(els.formaUnit.options).some((option) => option.value === prefs.unit)) {
       els.formaUnit.value = prefs.unit;
@@ -1032,6 +1043,7 @@ function loadPrefs() {
   } catch {
     // Ignore malformed preferences.
   }
+  if (!storedWrap && window.matchMedia?.("(max-width: 620px)").matches) state.wrap = true;
 }
 
 async function copyText(text, message) {
@@ -1129,13 +1141,24 @@ function makeExampleCard(example) {
   return card;
 }
 
+function filterExamples() {
+  const query = state.exampleQuery.trim().toLocaleLowerCase();
+  let shown = 0;
+  for (const card of state.exampleButtons.values()) {
+    const match = !query || card.textContent.toLocaleLowerCase().includes(query);
+    card.hidden = !match;
+    if (match) shown += 1;
+  }
+  els.exampleCount.textContent = t("models", { count: shown });
+}
+
 function renderExamples() {
   els.exampleGrid.innerHTML = "";
   state.exampleButtons.clear();
   for (const example of state.examples) {
     els.exampleGrid.appendChild(makeExampleCard(example));
   }
-  els.exampleCount.textContent = t("models", { count: state.examples.length });
+  filterExamples();
   highlightExample();
 }
 
@@ -1548,6 +1571,14 @@ async function run() {
       localStorage.setItem(STORAGE_LAST_GOOD, code);
     } catch {
       // Ignore storage failures.
+    }
+
+    if (window.matchMedia?.("(max-width: 760px)").matches) {
+      requestAnimationFrame(() => {
+        if (els.viewerPanel.getBoundingClientRect().top > window.innerHeight - 120) {
+          els.viewerPanel.scrollIntoView({ block: "start" });
+        }
+      });
     }
 
     if (focusPart && data.observation.parts?.[focusPart]) {
@@ -3085,6 +3116,10 @@ function bindEvents() {
 
   els.examplesBtn.addEventListener("click", () => {
     if (!els.examplesDialog.open) els.examplesDialog.showModal();
+  });
+  els.exampleSearch.addEventListener("input", () => {
+    state.exampleQuery = els.exampleSearch.value;
+    filterExamples();
   });
   els.examplesClose.addEventListener("click", () => els.examplesDialog.close());
   els.examplesDialog.addEventListener("click", (event) => {
