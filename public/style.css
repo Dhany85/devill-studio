@@ -2425,6 +2425,12 @@ model-viewer {
   .status-pill { justify-content: center; }
 }
 
+/* At 320px the studio header fits one row only without the quick theme toggle;
+   theme stays reachable from Settings, which keeps its own toggle. */
+@media (max-width: 340px) {
+  .studio-page .top-actions .theme-btn { display: none; }
+}
+
 /* ---------- Mobile refinements ---------- */
 
 .examples-search {

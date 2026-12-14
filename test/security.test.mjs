@@ -134,6 +134,19 @@ test("cross-site fetch metadata is rejected", async () => {
   assert.equal(res.json.code, "forbidden_origin");
 });
 
+test("cross-site top-level navigation can open the app", async () => {
+  const res = await raw({
+    path: "/",
+    headers: {
+      "sec-fetch-site": "cross-site",
+      "sec-fetch-mode": "navigate",
+      "sec-fetch-dest": "document",
+    },
+  });
+  assert.equal(res.status, 200);
+  assert.match(res.headers["content-type"], /text\/html/);
+});
+
 test("foreign origins are rejected", async () => {
   const res = await raw({
     method: "POST",

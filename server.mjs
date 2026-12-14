@@ -1333,7 +1333,7 @@ const server = createServer(async (req, res) => {
     }
     if (isApi) {
       if (!checkApiRequest(req, res, { mutating: method !== "GET" && method !== "HEAD" })) return;
-    } else if (isCrossSite(req)) {
+    } else if (isCrossSite(req) && String(req.headers["sec-fetch-mode"] || "").toLowerCase() !== "navigate") {
       badRequest(res, "Cross-site requests are not allowed.", 403, "forbidden_origin");
       return;
     }
