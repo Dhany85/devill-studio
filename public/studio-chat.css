@@ -646,3 +646,23 @@
   .sc-select-option { min-height: 44px; padding: 9px 8px; font-size: 13px; }
   .sc-messages .message-status { font-size: 13px; }
 }
+
+/* Trim the shared Asisten header on phones without touching type or icons. */
+@media (max-width: 760px) {
+  html .panel-head {
+    min-height: 0;
+    padding: 5px 10px;
+    gap: 6px 8px;
+  }
+  html .panel-head .mini-btn {
+    min-height: 34px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+  html .pane-switch { padding: 1px; }
+  html .pane-btn {
+    min-height: 34px;
+    padding-top: 2px;
+    padding-bottom: 2px;
+  }
+}

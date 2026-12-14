@@ -2533,6 +2533,30 @@ model-viewer {
   .examples-dialog .example-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
+/* Compact card heights on phones: keep type and icon sizes, trim vertical chrome. */
+@media (max-width: 760px) {
+  .topbar { padding-top: 8px; padding-bottom: 8px; }
+  .top-actions { gap: 4px; }
+  .top-actions .ghost-btn { min-height: 36px; }
+  .status-pill { min-height: 36px; }
+  .lang-switch { min-height: 38px; padding: 1px; }
+  .lang-btn { min-height: 34px; }
+
+  .viewer-head { min-height: 0; padding: 3px 10px; }
+  .tab { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
+  .export-btn { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+  .stage-tools { padding: 1px; gap: 3px; }
+  html .stage-btn { min-height: 34px; height: 34px; }
+
+  .stats { margin-top: 9px; margin-bottom: 9px; }
+  .stat { padding: 5px 9px; gap: 2px; }
+  .stat span,
+  .stat strong { line-height: 1.2; }
+  .details { margin-bottom: 9px; }
+  .details summary { padding: 6px 10px; }
+  .observation { margin-bottom: 9px; padding-top: 6px; padding-bottom: 6px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
